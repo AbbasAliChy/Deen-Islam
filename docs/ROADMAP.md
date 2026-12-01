@@ -7,14 +7,15 @@
 - [x] Vercel landing page (`web/`)
 - [x] GitHub Actions APK build
 
-## 🟡 Phase 2 — Content Import (Importer Ready; Live Import Pending)
-- [x] Source discovery and validation: 114 surahs / 6,236 ayahs; six hadith collections / 34,229 records; 274 Hisnul Muslim dua/notes entries
-- [x] Idempotent batch importer, dry-run validation and manual GitHub Actions workflow
-- [x] Live Supabase schema extended with translation fields and stable source IDs
-- [ ] Run importer after adding `SUPABASE_SERVICE_ROLE_KEY` as a GitHub Actions repository secret
-- [ ] Verify public read counts after the GitHub Actions run
+## ✅ Phase 2 — Full Content Import (Data Loaded; Source Review Caveats)
+- [x] Import 114 surahs and 6,236 Arabic ayahs with Bangla + English translations
+- [x] Import six hadith collections (34,229 source records) with Arabic/Bangla/English fields, narrator, grades and original numbering
+- [x] Import 274 Hisnul Muslim dua/note entries and remove the four placeholder seed rows
+- [x] Verify collection and row counts against source manifests
+- [x] Add paginated hadith collection browsing and complete Quran/dua text display in Android UI
 - [ ] Select and license-check a Bengali tafsir source before importing tafsir
-- [ ] Add audio URLs (everyayah / Islamic Network CDN)
+- [ ] Add Quran audio URLs (everyayah / Islamic Network CDN)
+- [ ] Review data reuse terms and have qualified reviewers audit translations/content before public release
 
 ## 🔜 Phase 3 — Polish
 - [ ] Offline cache (Room DB) + download surah

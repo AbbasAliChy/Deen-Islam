@@ -8,13 +8,15 @@ Kotlin + Jetpack Compose native Android app.
 - Android SDK 34
 
 ## Build
+GitHub Actions-এর Android workflow Gradle 8.7 সেটআপ করে APK তৈরি করে। লোকাল build-এর জন্য Android Studio/SDK সহ Gradle 8.7 ইনস্টল করে wrapper তৈরি করুন:
 ```bash
 cd android
+gradle wrapper --gradle-version 8.7
 ./gradlew assembleDebug
 # APK → app/build/outputs/apk/debug/app-debug.apk
 ```
 
-> **Note:** Gradle Wrapper (`gradlew` + `gradle/wrapper/`) Android Studio-তে প্রথমবার খুললে auto-generate হবে। অথবা Android Studio → Tools → SDK Manager থেকে Gradle ইনস্টল করুন।
+> রিপোজিটরিতে Gradle wrapper jar/script রাখা হয়নি; CI সরাসরি Gradle 8.7 ব্যবহার করে।
 
 ## Supabase Config
 `app/build.gradle.kts`-এ `SUPABASE_URL` ও `SUPABASE_ANON_KEY` BuildConfig-এ দেওয়া আছে (anon key client-এ safe)।
