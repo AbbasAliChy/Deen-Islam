@@ -8,8 +8,6 @@ import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.serializer.KotlinXSerializer
 import io.ktor.client.engine.okhttp.OkHttp
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
 /**
@@ -37,9 +35,6 @@ object SupabaseClient {
             install(Auth)
             install(Postgrest)
             install(Realtime)
-            httpConfig {
-                install(ContentNegotiation) { json(json) }
-            }
             httpEngine = OkHttp.create()
         }.also { _client = it }
     }
