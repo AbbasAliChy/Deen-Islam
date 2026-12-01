@@ -53,7 +53,7 @@ jobs:
         working-directory: android
         run: |
           if [ -f build.log ]; then
-            grep -E '(^e: |^\* What went wrong:|^Execution failed for task|^FAILURE:|Could not resolve|Could not find|Unresolved reference|e: file:)' build.log | tail -n 30 | while IFS= read -r line; do
+            grep -E '(^e: |^\* What went wrong:|^Execution failed for task|^FAILURE:|Could not resolve|Could not find|Unresolved reference|e: file:|error:|Android resource linking failed|resource .* not found|^AAPT:)' build.log | tail -n 30 | while IFS= read -r line; do
               escaped=$(printf '%s' "$line" | sed -e 's/%/%25/g' -e 's/\r/%0D/g' -e 's/\n/%0A/g')
               echo "::error title=Android build diagnostic::$escaped"
             done
