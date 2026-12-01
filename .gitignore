@@ -1,0 +1,36 @@
+# Android
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/captures
+.externalNativeBuild
+.cxx
+app/build/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Node / Web
+node_modules/
+.env
+__pycache__/
+*.py[cod]
+.next/
+dist/
+.vercel
+.env*.local
+
+# Supabase
+supabase/.branches
+supabase/.temp
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
