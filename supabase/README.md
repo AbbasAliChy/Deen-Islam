@@ -10,7 +10,11 @@
 
 ## Migrations
 - `migrations/001_init.sql` — full schema + RLS (already applied via dashboard migration `init_deen_islam_schema`)
-- `seed.sql` — sample data (ফাতিহা + বই + দোয়া)
+- `migrations/002_phase2_content_columns.sql` — translation and metadata columns
+- `migrations/003_hadith_source_keys.sql` — stable hadith source identity and original numbering
+- `migrations/004_dua_source_key.sql` — stable dua source identity
+- `seed.sql` — initial sample data (ফাতিহা + বই + ৪ দোয়া)
+- Full import: see `../scripts/README.md` and `../docs/CONTENT_SOURCES.md`
 
 ## Keys (from Dashboard → Settings → API)
 - **Anon / Publishable key** → Android app (`BuildConfig.SUPABASE_ANON_KEY`)

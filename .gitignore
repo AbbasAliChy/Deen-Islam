@@ -16,6 +16,9 @@ app/build/
 
 # Node / Web
 node_modules/
+.env
+__pycache__/
+*.py[cod]
 .next/
 dist/
 .vercel
