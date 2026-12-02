@@ -10,12 +10,12 @@
 
 | ফিচার | বিবরণ |
 |---|---|
-| 📖 **কুরআন** | ১১৪ সূরা, বাংলা অনুবাদ, তাফসীর, অডিও, পারা/পৃষ্ঠা |
-| 📚 **হাদিস** | বুখারী, মুসলিম, রিয়াযুস সালিহীন (বাংলা) |
+| 📖 **কুরআন** | ১১৪ সূরা, ৬,২৩৬ আরবি আয়াত, বাংলা ও ইংরেজি অনুবাদ |
+| 📚 **হাদিস** | ছয়টি প্রধান সংগ্রহ, ৩৪,২২৯টি সোর্স রেকর্ড; বই বেছে পেজ ধরে পড়া |
 | 🕌 **নামাজের সময়** | লোকেশন অনুযায়ী নির্ভুল সময় + নোটিফিকেশন |
 | 🧭 **কিবলা কম্পাস** | লাইভ কম্পাস দিয়ে কাবার দিক |
 | 📿 **তাসবিহ কাউন্টার** | ডিজিটাল জিকর কাউন্টার + হিস্ট্রি |
-| 🤲 **দোয়া ও যিকর** | সকাল/সন্ধ্যা, খাওয়া, ঘুমসহ দৈনন্দিন দোয়া |
+| 🤲 **দোয়া ও যিকর** | হিসনুল মুসলিমের ২৭৪টি দোয়া/নোট (সোর্সে থাকা আরবি ও ইংরেজি; বাংলা অনুবাদ নেই) |
 | 📅 **হিজরি ক্যালেন্ডার** | বাংলা তারিখসহ হিজরি ক্যালেন্ডার |
 | 🔖 **বুকমার্ক ও প্রগ্রেস** | Supabase সিঙ্ক — সব ডিভাইসে একই |
 
@@ -34,6 +34,12 @@ Deen-Islam/
 - **ব্যাকএন্ড:** Supabase (PostgreSQL + Auth + RLS) — `ap-southeast-1` (Singapore)
 - **হোস্টিং:** Vercel (ল্যান্ডিং পেজ)
 - **CI/CD:** GitHub Actions → APK Release
+- **Content sources, attribution and quality notes:** [`docs/CONTENT_SOURCES.md`](docs/CONTENT_SOURCES.md)
+
+### Live content status
+- Supabase contains 114 surahs, 6,236 ayahs, 34,229 hadith records across six collections, and 274 dua/notes entries.
+- Some source hadith records have blank text/translation fields; source data is preserved as supplied. The dua source has 30 explanatory entries without Arabic and no Bangla translations.
+- Some upstream datasets have no explicit data license. Verify reuse permissions before redistribution; do not treat automated data checks as scholarly review.
 
 ## 🚀 দ্রুত শুরু
 

@@ -2,13 +2,12 @@ package com.deenislam.app.data
 
 import com.deenislam.app.BuildConfig
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.gotrue.Auth
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.realtime.Realtime
+import io.github.jan.supabase.serializer.KotlinXSerializer
 import io.ktor.client.engine.okhttp.OkHttp
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
 /**
@@ -27,20 +26,16 @@ object SupabaseClient {
 
     fun init(): SupabaseClient {
         _client?.let { return it }
+        val json = Json { ignoreUnknownKeys = true; isLenient = true }
         return createSupabaseClient(
             supabaseUrl = BuildConfig.SUPABASE_URL,
-            supabaseKey = BuildConfig.SUPABASE_ANON_KEY
+            supabaseKey = BuildConfig.SUPABASE_ANON_KEY,
         ) {
-            defaultRequest {
-                // Ktor defaults
-            }
+            defaultSerializer = KotlinXSerializer(json)
             install(Auth)
             install(Postgrest)
             install(Realtime)
-            install(ContentNegotiation) {
-                json(Json { ignoreUnknownKeys = true; isLenient = true })
-            }
-            httpEngine = OkHttp
+            httpEngine = OkHttp.create()
         }.also { _client = it }
     }
 }

@@ -3,8 +3,8 @@ package com.deenislam.app.ui
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Mosque
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -14,9 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavDestinationItem
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavDestination.Companion.routes
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -48,8 +46,8 @@ fun DeenIslamNavHost() {
 
     val bottomItems = listOf(
         Triple(HomeRoute, "হোম", Icons.Filled.Home),
-        Triple(QuranRoute, "কুরআন", Icons.Filled.MenuBook),
-        Triple(PrayerRoute, "নামাজ", Icons.Filled.Mosque),
+        Triple(QuranRoute, "কুরআন", Icons.Filled.Search),
+        Triple(PrayerRoute, "নামাজ", Icons.Filled.Favorite),
         Triple(SettingsRoute, "সেটিংস", Icons.Filled.Settings)
     )
 

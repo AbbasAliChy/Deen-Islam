@@ -13,7 +13,9 @@
 - `migrations/002_phase2_content_columns.sql` — translation and metadata columns
 - `migrations/003_hadith_source_keys.sql` — stable hadith source identity and original numbering
 - `migrations/004_dua_source_key.sql` — stable dua source identity
-- `seed.sql` — initial sample data (ফাতিহা + বই + ৪ দোয়া)
+- `migrations/005_dua_source_number_text.sql` — retains source numbering suffixes
+- `migrations/006_clear_empty_hadith_book_count.sql` — prevents showing a false Riyad as-Salihin count
+- `seed.sql` — initial sample data (ফাতিহা + বই + ৪ দোয়া; sample dua rows were replaced by Phase 2 import)
 - Full import: see `../scripts/README.md` and `../docs/CONTENT_SOURCES.md`
 
 ## Keys (from Dashboard → Settings → API)
