@@ -1,5 +1,6 @@
 package com.deenislam.app.ui.screens
 
+import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -34,37 +35,38 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.deenislam.app.data.SupabaseClient
-import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.postgrest.query.Columns
-import io.github.jan.supabase.postgrest.query.Order
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
 
 @Serializable
 data class Dua(
     val id: String = "",
     val category: String = "",
     val title_bn: String = "",
+    val chapter: String? = null,
+    val tags: String? = null,
     val arabic_text: String? = null,
     val bangla_translation: String? = null,
     val transliteration: String? = null,
     val reference: String? = null,
-    val source_number: String? = null,
 )
 
-private suspend fun fetchDuas(): List<Dua> =
-    SupabaseClient.client.from("duas").select(
-        columns = Columns.list(
-            "id", "category", "title_bn", "arabic_text", "bangla_translation",
-            "transliteration", "reference", "source_number",
-        ),
-    ) {
-        order("category", Order.ASCENDING)
-        order("source_number", Order.ASCENDING)
-    }.decodeList<Dua>()
+private val duaJson = Json { ignoreUnknownKeys = true }
+
+private suspend fun fetchDuas(context: Context): List<Dua> = withContext(Dispatchers.IO) {
+    context.assets.open("duas_bn.json").bufferedReader(Charsets.UTF_8).use { reader ->
+        duaJson.decodeFromString<List<Dua>>(reader.readText())
+    }
+}
 
 @Composable
 fun DuasScreen() {
+    val context = LocalContext.current
     var duas by remember { mutableStateOf<List<Dua>>(emptyList()) }
     var query by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf<String?>(null) }
@@ -72,14 +74,16 @@ fun DuasScreen() {
     var error by remember { mutableStateOf<String?>(null) }
     var reloadToken by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(reloadToken) {
+    LaunchedEffect(context, reloadToken) {
         loading = true
         error = null
         try {
-            duas = fetchDuas()
+            duas = fetchDuas(context)
+        } catch (exception: CancellationException) {
+            throw exception
         } catch (exception: Exception) {
             Log.e("DuasScreen", "Failed to load dua page", exception)
-            error = "দোয়া লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"
+            error = "দোয়ার তালিকা পড়া যায়নি। আবার চেষ্টা করুন।"
         } finally {
             loading = false
         }
@@ -93,11 +97,12 @@ fun DuasScreen() {
             val matchesQuery = term.isEmpty() || listOfNotNull(
                 dua.category,
                 dua.title_bn,
+                dua.chapter,
+                dua.tags,
                 dua.arabic_text,
                 dua.transliteration,
                 dua.bangla_translation,
                 dua.reference,
-                dua.source_number,
             ).any { it.contains(term, ignoreCase = true) }
             matchesCategory && matchesQuery
         }
@@ -110,7 +115,7 @@ fun DuasScreen() {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
                 Text("দোয়া ও যিকির", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("হিসনুল মুসলিম • ২৭৪টি পাঠ ও নোট", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${duas.size}টি পাঠ • কিছুতে বাংলা অর্থ/উচ্চারণ নেই", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (loading) CircularProgressIndicator()
         }
@@ -120,7 +125,7 @@ fun DuasScreen() {
             color = MaterialTheme.colorScheme.secondaryContainer,
         ) {
             Text(
-                "এই উৎসে বাংলা অনুবাদ ও উচ্চারণ-লিপ্যন্তর নেই। আপাতত আরবি পাঠ ও সূত্র দেখুন; যাচাইকৃত বাংলা অনুবাদ যুক্ত হলে জানানো হবে।",
+                "বাংলা অর্থ ও উচ্চারণ-সহায়তা DeenOne Dua API dataset থেকে নেওয়া; কিছু পাঠে এগুলো নেই। প্রতিটি পাঠের সূত্র মিলিয়ে দেখুন।",
                 modifier = Modifier.padding(12.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -215,17 +220,19 @@ private fun DuaCard(dua: Dua) {
             dua.transliteration?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
             }
-            dua.bangla_translation?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodyLarge)
+            val translation = dua.bangla_translation?.takeIf { it.isNotBlank() }
+            if (translation != null) {
+                Text(translation, style = MaterialTheme.typography.bodyLarge)
+            } else {
+                Text("এই পাঠের বাংলা অর্থ সংযুক্ত নেই।", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            val source = listOfNotNull(
-                dua.source_number?.takeIf { it.isNotBlank() }?.let { "নং $it" },
-                dua.reference?.takeIf { it.isNotBlank() },
-            ).joinToString(" • ")
-            if (source.isNotBlank()) {
-                Spacer(Modifier.height(2.dp))
-                Text("সূত্র: $source", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            Spacer(Modifier.height(2.dp))
+            val source = dua.reference?.takeIf { it.isNotBlank() }
+            Text(
+                source?.let { "সূত্র: $it" } ?: "এই পাঠে সূত্র উল্লেখ নেই।",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

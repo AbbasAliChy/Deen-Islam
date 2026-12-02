@@ -22,7 +22,7 @@ gradle wrapper --gradle-version 8.7
 `app/build.gradle.kts`-এ `SUPABASE_URL` ও `SUPABASE_ANON_KEY` BuildConfig-এ দেওয়া আছে (anon key client-এ safe)।
 
 ## Product quality and tests
-See [`docs/ANDROID_PRODUCT_PLAN.md`](../docs/ANDROID_PRODUCT_PLAN.md) for the researched Bengali-first feature roadmap and content/release checks. Android CI runs navigation-route and dua-payload serialization unit tests before packaging the APK.
+See [`docs/ANDROID_PRODUCT_PLAN.md`](../docs/ANDROID_PRODUCT_PLAN.md) for the Bengali-first roadmap and content/release checks. Dua & Dhikr reads the bundled Bengali-only `app/src/main/assets/duas_bn.json`, so its list works offline and does not request English fields from Supabase. Regenerate/validate the asset from the pinned upstream dataset with `python3 scripts/build_dua_asset.py` and `python3 scripts/validate_dua_asset.py`. Android CI validates the content asset and runs navigation/data serialization unit tests before packaging the APK.
 
 ## Screens
 - `HomeScreen` — ফিচার গ্রিড
