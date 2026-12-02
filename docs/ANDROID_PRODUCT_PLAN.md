@@ -16,7 +16,7 @@ This is a feature benchmark, not a reason to copy another app's design, wording,
 ### P0 — make the existing core dependable
 - Quran: browse by surah, readable Arabic/Bangla/English, precise verse numbers, search, bookmark and restore last reading position.
 - Prayer: show today's times for a selected city/location; explain calculation method and Asr setting; handle denied location permission with a manual city/default location.
-- Dua & dhikr: search across title, Arabic, transliteration, meaning and reference; browse by category; show loading, empty, offline/error and retry states; preserve citations; offer bookmarks and local/offline access.
+- Dua & dhikr: Bengali-first UI; do not show English translations. Search across Bengali labels, Arabic, transliteration and references; browse by category; show loading, empty, offline/error and retry states; preserve citations; offer bookmarks and local/offline access.
 - Hadith: browse by collection, original numbering, narrator and grade; keep source citation visible; paginate without losing the selected collection.
 - Qibla: use device sensor/location correctly, show calibration guidance and a bearing indicator; never imply compass accuracy when sensors are unavailable.
 - Tasbih: save the selected dhikr, current count and total across app restarts; add optional haptic feedback and configurable targets.
@@ -38,7 +38,11 @@ This is a feature benchmark, not a reason to copy another app's design, wording,
 
 - Quran: 114 surahs and 6,236 ayahs.
 - Hadith: 34,229 records in six collections; some records have missing translations, and Riyad as-Salihin is only an empty stub.
-- Duas: 274 entries in 16 categories; 244 have Arabic, 30 are explanatory notes without Arabic, all 274 have English text and a reference, and none have Bangla translation or transliteration. The app must not invent missing text. Show Arabic where present, English text, reference and an honest Bangla/transliteration availability note.
+- Duas: 274 entries in 16 categories; 244 have Arabic, 30 are explanatory notes without Arabic, all 274 have English text and a reference, and none have Bangla translation or transliteration. The app must not invent missing text. The Bengali-first UI shows Arabic where present and source references, hides the English text, and reports the Bangla/transliteration gap honestly until an authorized, reviewed Bengali edition is available.
+
+## Bengali dua translation sourcing
+
+A web search found commercial Bengali editions of Hisnul Muslim attributed to translators/publishers including [Abdur Rahman Mojumdar / Sobujpatra Publications (ISBN 978-984-8927-08-3)](https://www.kitabghor.com/products/details/a4922c92a22411ec84496ec427268214/hisnul-muslim-zikr-doa-cikicsa.html) and [Muhammad Masum Billah / Mina Book House (ISBN 978-9848991074)](https://eboighar.com/bn/booksdetails/15153). These listings identify possible rights holders, **not** permission to reproduce their translations digitally. Do not scrape uploaded PDFs or copy book text. Request written digital-app redistribution permission from the relevant publisher/rights holder, confirm the translation maps to the same dua numbering and references, and arrange qualified Bengali review. Until that is granted, hide English translation text as requested and show Arabic/source citations plus a clear Bengali-translation-unavailable notice.
 
 ## Release gates
 
