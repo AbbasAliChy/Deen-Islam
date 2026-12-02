@@ -8,7 +8,7 @@ import org.junit.Test
 
 class DuaSerializationTest {
     @Test
-    fun decodesCurrentSupabaseDuaRowWithNullableAndFutureFields() {
+    fun decodesLegacyDuaRowWhileIgnoringEnglishAndUnknownFields() {
         val payload = """[
             {
               "id":"5e9cacb0-9b17-4699-b576-efcb575c1387",
@@ -30,7 +30,6 @@ class DuaSerializationTest {
 
         assertEquals("5e9cacb0-9b17-4699-b576-efcb575c1387", dua.id)
         assertEquals("অসুস্থতা-মৃত্যু", dua.category)
-        assertEquals("139", dua.source_number)
         assertNull(dua.bangla_translation)
     }
 }

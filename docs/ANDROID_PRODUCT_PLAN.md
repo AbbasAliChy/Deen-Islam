@@ -16,7 +16,7 @@ This is a feature benchmark, not a reason to copy another app's design, wording,
 ### P0 — make the existing core dependable
 - Quran: browse by surah, readable Arabic/Bangla/English, precise verse numbers, search, bookmark and restore last reading position.
 - Prayer: show today's times for a selected city/location; explain calculation method and Asr setting; handle denied location permission with a manual city/default location.
-- Dua & dhikr: Bengali-first UI; do not show English translations. Search across Bengali labels, Arabic, transliteration and references; browse by category; show loading, empty, offline/error and retry states; preserve citations; offer bookmarks and local/offline access.
+- Dua & dhikr: Bengali-first UI; do not show or bundle English translations. Ship the Bengali dua dataset locally for offline access; search Bengali labels, Arabic, transliteration, tags and references; browse by category; clearly mark entries missing a Bengali meaning or citation.
 - Hadith: browse by collection, original numbering, narrator and grade; keep source citation visible; paginate without losing the selected collection.
 - Qibla: use device sensor/location correctly, show calibration guidance and a bearing indicator; never imply compass accuracy when sensors are unavailable.
 - Tasbih: save the selected dhikr, current count and total across app restarts; add optional haptic feedback and configurable targets.
@@ -34,15 +34,15 @@ This is a feature benchmark, not a reason to copy another app's design, wording,
 - Tafsir, word-by-word glosses, additional translations, 99 Names and learning material only when the exact edition, rights, attribution and qualified review are documented.
 - App icon, splash/branding, signed release bundle, privacy policy, accessibility/device test matrix, crash diagnostics with consent, and Play internal testing.
 
-## Content currently confirmed in Supabase
+## Content currently confirmed
 
-- Quran: 114 surahs and 6,236 ayahs.
+- Quran: 114 surahs and 6,236 ayahs in Supabase.
 - Hadith: 34,229 records in six collections; some records have missing translations, and Riyad as-Salihin is only an empty stub.
-- Duas: 274 entries in 16 categories; 244 have Arabic, 30 are explanatory notes without Arabic, all 274 have English text and a reference, and none have Bangla translation or transliteration. The app must not invent missing text. The Bengali-first UI shows Arabic where present and source references, hides the English text, and reports the Bangla/transliteration gap honestly until an authorized, reviewed Bengali edition is available.
+- Legacy Supabase dua table: 274 records, 244 with Arabic, and no Bengali translation/transliteration. It remains unchanged.
+- Bundled app dua content: 421 entries across 16 actual categories from the pinned [`riadmonir/dua-api` dataset](https://github.com/riadmonir/dua-api/tree/eba1fd596c1d41ec01a5613e6bcc9fb2aa2198d5). The upstream repository README describes the dataset/code as MIT; the app bundle keeps attribution and excludes all English fields. Coverage: 409 Arabic texts, 403 Bengali meanings, 388 Bengali transliterations, and 354 references. The UI labels missing meanings/citations instead of filling them in. The current bundled data is a personal-use content source and has not been independently scholar-reviewed entry by entry.
+- A spot-check found the sample waking-up dua translation in the bundle matches the Bengali text published in [HadithBD's Hisnul Muslim entry](https://www.hadithbd.com/books/detail/?book=4&section=362). References are retained from the dataset; users should consult the shown source citations.
 
-## Bengali dua translation sourcing
-
-A web search found commercial Bengali editions of Hisnul Muslim attributed to translators/publishers including [Abdur Rahman Mojumdar / Sobujpatra Publications (ISBN 978-984-8927-08-3)](https://www.kitabghor.com/products/details/a4922c92a22411ec84496ec427268214/hisnul-muslim-zikr-doa-cikicsa.html) and [Muhammad Masum Billah / Mina Book House (ISBN 978-9848991074)](https://eboighar.com/bn/booksdetails/15153). These listings identify possible rights holders, **not** permission to reproduce their translations digitally. Do not scrape uploaded PDFs or copy book text. Request written digital-app redistribution permission from the relevant publisher/rights holder, confirm the translation maps to the same dua numbering and references, and arrange qualified Bengali review. Until that is granted, hide English translation text as requested and show Arabic/source citations plus a clear Bengali-translation-unavailable notice.
+Regenerate the trimmed asset with `python3 scripts/build_dua_asset.py` and validate it with `python3 scripts/validate_dua_asset.py`. The exporter intentionally strips English fields from the upstream dataset.
 
 ## Release gates
 
