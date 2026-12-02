@@ -38,7 +38,7 @@ This is a feature benchmark, not a reason to copy another app's design, wording,
 
 - Quran: 114 surahs and 6,236 ayahs.
 - Hadith: 34,229 records in six collections; some records have missing translations, and Riyad as-Salihin is only an empty stub.
-- Duas: 274 entries in 16 categories; 30 are explanatory notes without Arabic. The imported source has no Bangla translations, so the app must not invent them. Show Arabic/transliteration where present, English text, reference and an honest Bangla availability note.
+- Duas: 274 entries in 16 categories; 244 have Arabic, 30 are explanatory notes without Arabic, all 274 have English text and a reference, and none have Bangla translation or transliteration. The app must not invent missing text. Show Arabic where present, English text, reference and an honest Bangla/transliteration availability note.
 
 ## Release gates
 

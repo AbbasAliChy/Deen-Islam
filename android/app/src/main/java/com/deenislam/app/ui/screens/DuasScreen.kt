@@ -118,7 +118,7 @@ fun DuasScreen() {
             color = MaterialTheme.colorScheme.secondaryContainer,
         ) {
             Text(
-                "এই উৎসে বাংলা অনুবাদ নেই। আরবি পাঠ, উচ্চারণ-সহায়িকা ও ইংরেজি অর্থ দেখুন।",
+                "এই উৎসে বাংলা অনুবাদ বা উচ্চারণ-লিপ্যন্তর নেই। আরবি পাঠ ও ইংরেজি অর্থ দেখুন।",
                 modifier = Modifier.padding(12.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
