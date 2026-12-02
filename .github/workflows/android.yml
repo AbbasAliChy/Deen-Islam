@@ -50,11 +50,13 @@ jobs:
 
       - name: Launch APK in Android emulator
         run: |
+          set -euxo pipefail
+          ADB="$ANDROID_HOME/platform-tools/adb"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name deen-islam-ci --package "system-images;android-34;google_apis;x86_64" --device pixel_2
           "$ANDROID_HOME/emulator/emulator" -avd deen-islam-ci -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
-          adb wait-for-device
+          "$ADB" wait-for-device
           for attempt in $(seq 1 90); do
-            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
+            if [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
             if [ "$attempt" = "90" ]; then
               cat emulator.log
               echo "Android emulator failed to boot"
@@ -62,12 +64,12 @@ jobs:
             fi
             sleep 5
           done
-          adb install -r app/build/outputs/apk/debug/app-debug.apk
-          adb logcat -c
-          adb shell am start -W -n com.deenislam.app/.MainActivity
+          "$ADB" install -r app/build/outputs/apk/debug/app-debug.apk
+          "$ADB" logcat -c
+          "$ADB" shell am start -W -n com.deenislam.app/.MainActivity
           sleep 8
-          if [ -z "$(adb shell pidof -s com.deenislam.app | tr -d '\r')" ]; then
-            adb logcat -d -v time > android-launch.log
+          if [ -z "$("$ADB" shell pidof -s com.deenislam.app | tr -d '\r')" ]; then
+            "$ADB" logcat -d -v time > android-launch.log
             grep -E -A 12 'FATAL EXCEPTION|AndroidRuntime|Process: com.deenislam.app' android-launch.log | tail -n 100 || true
             exit 1
           fi
