@@ -1,7 +1,7 @@
 package com.deenislam.app.ui.screens
 
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.decodeFromString
+import kotlinx.serialization.decodeFromString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
