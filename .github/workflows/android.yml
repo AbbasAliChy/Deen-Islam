@@ -45,7 +45,7 @@ jobs:
       - name: Build Debug APK
         run: |
           set -o pipefail
-          gradle assembleDebug --stacktrace 2>&1 | tee build.log
+          gradle testDebugUnitTest assembleDebug --stacktrace 2>&1 | tee build.log
         working-directory: android
 
       - name: Publish concise build diagnostics
