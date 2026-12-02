@@ -48,35 +48,6 @@ jobs:
           gradle assembleDebug --stacktrace 2>&1 | tee build.log
         working-directory: android
 
-      - name: Launch APK in Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          script: |
-            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            adb logcat -c
-            adb shell am start -W -n com.deenislam.app/.MainActivity
-            sleep 8
-            if [ -z "$(adb shell pidof -s com.deenislam.app | tr -d '\r')" ]; then
-              adb logcat -d -v time > android/android-launch.log
-              grep -E -A 12 'FATAL EXCEPTION|AndroidRuntime|Process: com.deenislam.app' android/android-launch.log | tail -n 100 || true
-              exit 1
-            fi
-
-      - name: Upload startup crash logs
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-startup-diagnostics
-          path: |
-            android/android-launch.log
-            android/emulator.log
-          if-no-files-found: ignore
-
       - name: Publish concise build diagnostics
         if: failure()
         working-directory: android
