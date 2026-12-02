@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.deenislam.app.data.SupabaseClient
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.serialization.Serializable
 
@@ -44,17 +45,20 @@ data class Dua(
     val id: String = "",
     val category: String = "",
     val title_bn: String = "",
-    val title_en: String? = null,
     val arabic_text: String? = null,
     val bangla_translation: String? = null,
     val transliteration: String? = null,
-    val english_translation: String? = null,
     val reference: String? = null,
     val source_number: String? = null,
 )
 
 private suspend fun fetchDuas(): List<Dua> =
-    SupabaseClient.client.from("duas").select {
+    SupabaseClient.client.from("duas").select(
+        columns = Columns.list(
+            "id", "category", "title_bn", "arabic_text", "bangla_translation",
+            "transliteration", "reference", "source_number",
+        ),
+    ) {
         order("category", Order.ASCENDING)
         order("source_number", Order.ASCENDING)
     }.decodeList<Dua>()
@@ -89,11 +93,9 @@ fun DuasScreen() {
             val matchesQuery = term.isEmpty() || listOfNotNull(
                 dua.category,
                 dua.title_bn,
-                dua.title_en,
                 dua.arabic_text,
                 dua.transliteration,
                 dua.bangla_translation,
-                dua.english_translation,
                 dua.reference,
                 dua.source_number,
             ).any { it.contains(term, ignoreCase = true) }
@@ -118,7 +120,7 @@ fun DuasScreen() {
             color = MaterialTheme.colorScheme.secondaryContainer,
         ) {
             Text(
-                "এই উৎসে বাংলা অনুবাদ বা উচ্চারণ-লিপ্যন্তর নেই। আরবি পাঠ ও ইংরেজি অর্থ দেখুন।",
+                "এই উৎসে বাংলা অনুবাদ ও উচ্চারণ-লিপ্যন্তর নেই। আপাতত আরবি পাঠ ও সূত্র দেখুন; যাচাইকৃত বাংলা অনুবাদ যুক্ত হলে জানানো হবে।",
                 modifier = Modifier.padding(12.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -198,10 +200,6 @@ private fun DuaCard(dua: Dua) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(dua.category, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Text(dua.title_bn, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            dua.title_en?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-
             val arabic = dua.arabic_text?.takeIf { it.isNotBlank() }
             if (arabic != null) {
                 Text(
@@ -219,9 +217,6 @@ private fun DuaCard(dua: Dua) {
             }
             dua.bangla_translation?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.bodyLarge)
-            }
-            dua.english_translation?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium)
             }
             val source = listOfNotNull(
                 dua.source_number?.takeIf { it.isNotBlank() }?.let { "নং $it" },
