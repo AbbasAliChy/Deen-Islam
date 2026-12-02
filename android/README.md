@@ -21,6 +21,9 @@ gradle wrapper --gradle-version 8.7
 ## Supabase Config
 `app/build.gradle.kts`-এ `SUPABASE_URL` ও `SUPABASE_ANON_KEY` BuildConfig-এ দেওয়া আছে (anon key client-এ safe)।
 
+## Product quality and tests
+See [`docs/ANDROID_PRODUCT_PLAN.md`](../docs/ANDROID_PRODUCT_PLAN.md) for the researched Bengali-first feature roadmap and content/release checks. Android CI runs navigation-route and dua-payload serialization unit tests before packaging the APK.
+
 ## Screens
 - `HomeScreen` — ফিচার গ্রিড
 - `QuranScreen` — Supabase থেকে সূরা/আয়াত
