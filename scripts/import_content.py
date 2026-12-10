@@ -191,19 +191,29 @@ def import_hadiths(hadith_dir, book_ids):
         data = json.load(open(path, encoding="utf-8"))
         rows = []
         skipped = 0
+        renumbered = 0
         for rec in data:
             seq = str(rec.get("sequence_number", "")).strip()
             if not re.fullmatch(r"\d+(?:\.\d+)?", seq):
                 skipped += 1
                 continue
+            # The printed reference (sunnah.com/muslim:8) is not the file order (sequence 93)
+            # for most Sahih Muslim records. Store both: source_number keeps the exact source
+            # identity, canonical_number is what the app shows, hadith_number is only ordering.
+            canonical = str(rec.get("hadith_number", "")).strip()
+            if not re.fullmatch(r"\d+(?:\.\d+)?", canonical):
+                canonical = seq
+            if canonical != seq:
+                renumbered += 1
             grades = rec.get("grades") or []
             grade = rec.get("authenticity_bn") or rec.get("authenticity") or ""
             if grades:
                 grade = "; ".join(f"{g.get('grader','')}: {g.get('grade','')}" for g in grades if isinstance(g, dict))
             rows.append({
                 "book_id": book_ids[slug],
-                "hadith_number": int(seq.split(".", 1)[0]),
+                "hadith_number": int(canonical.split(".", 1)[0]),
                 "source_number": seq,
+                "canonical_number": canonical,
                 "source_id": rec.get("id", f"{slug}-{seq}"),
                 "arabic_text": rec.get("arabic_text", ""),
                 "bangla_translation": rec.get("bangla_translation", ""),
@@ -212,7 +222,7 @@ def import_hadiths(hadith_dir, book_ids):
                 "grade": grade,
                 "authenticity": rec.get("authenticity", ""),
             })
-        print(f"Importing {len(rows)} hadiths from {slug} (skipped {skipped})...")
+        print(f"Importing {len(rows)} hadiths from {slug} (skipped {skipped}, renumbered {renumbered})...")
         upsert("hadiths", rows, "book_id,source_id", batch=500)
         print(f"  hadiths total in DB: {count('hadiths')}")
 
@@ -279,8 +289,17 @@ def main():
                 sequences = [str(r.get("sequence_number", "")).strip() for r in data]
                 assert all(re.fullmatch(r"\d+(?:\.\d+)?", seq) for seq in sequences), f"{slug} has invalid sequence numbers"
                 assert len(set(sequences)) == len(sequences), f"{slug} has duplicate sequence numbers"
+                canonical_numbers = [str(r.get("hadith_number", "")).strip() for r in data]
+                assert all(
+                    re.fullmatch(r"\d+(?:\.\d+)?", value) or value == ""
+                    for value in canonical_numbers
+                ), f"{slug} has invalid hadith_number values"
+                renumbered = sum(
+                    1 for r, value in zip(data, canonical_numbers)
+                    if value and value != str(r.get("sequence_number", "")).strip()
+                )
                 hadith_total += len(data)
-                print(f"  {slug}: {len(data)} hadiths")
+                print(f"  {slug}: {len(data)} hadiths ({renumbered} use a printed number that differs from the source sequence)")
             assert hadith_total == 34229, f"Expected 34,229 hadiths, got {hadith_total}"
             print(f"Hadith validated: {len(HADITH_BOOKS)} collections, {hadith_total} records")
         if args.only in ("all", "duas"):

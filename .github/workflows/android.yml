@@ -10,11 +10,17 @@ on:
     branches: [main]
     paths:
       - 'android/**'
+      - '.github/workflows/android.yml'
   workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -38,18 +44,45 @@ jobs:
             exit 1
           fi
           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
-          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Set up Gradle 8.7
+      - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.9'
 
-      - name: Build Debug APK
+      # Optional release signing. Set the four repository secrets to publish signed APKs;
+      # without them the release build falls back to the debug key (review builds only).
+      - name: Prepare release signing (optional)
+        id: signing
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Release signing::Secrets not configured; the release build is signed with the debug key."
+            exit 0
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > release.keystore
+          {
+            echo "storeFile=release.keystore"
+            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "keyPassword=$ANDROID_KEY_PASSWORD"
+          } > keystore.properties
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build, test and package
+        working-directory: android
+        env:
+          DEEN_VERSION_CODE: ${{ github.run_number }}
         run: |
           set -o pipefail
-          gradle testDebugUnitTest assembleDebug --stacktrace 2>&1 | tee build.log
-        working-directory: android
+          gradle testDebugUnitTest assembleDebug assembleRelease --stacktrace 2>&1 | tee build.log
 
       - name: Publish concise build diagnostics
         if: failure()
@@ -62,15 +95,31 @@ jobs:
             done
           fi
 
-      - name: Upload APK artifact
+      - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: deen-islam-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
 
-      - name: Create Release (on tag)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Upload release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: deen-islam-release-apk
+          path: android/app/build/outputs/apk/release/*.apk
+
+      - name: Create Release (on tag, signed build)
+        if: startsWith(github.ref, 'refs/tags/v') && steps.signing.outputs.signed == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: android/app/build/outputs/apk/release/*.apk
+          generate_release_notes: true
+
+      - name: Create Release (on tag, debug fallback)
+        if: startsWith(github.ref, 'refs/tags/v') && steps.signing.outputs.signed != 'true'
         uses: softprops/action-gh-release@v2
         with:
           files: android/app/build/outputs/apk/debug/*.apk
           generate_release_notes: true
+          body: |
+            ⚠️ এই রিলিজটি **ডিবাগ** কী দিয়ে সাইন করা (রিলিজ সাইনিং সিক্রেট কনফিগার করা নেই)।
+            Play Store-এ দেওয়ার আগে `ANDROID_KEYSTORE_BASE64` ও সংশ্লিষ্ট সিক্রেট যোগ করুন।

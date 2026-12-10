@@ -13,6 +13,7 @@ app/build/
 *.aab
 *.keystore
 *.jks
+keystore.properties
 
 # Node / Web
 node_modules/

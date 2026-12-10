@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.deenislam.app.BuildConfig
 import com.deenislam.app.ui.DuasRoute
 import com.deenislam.app.ui.HadithRoute
 import com.deenislam.app.ui.QiblaRoute
@@ -21,7 +22,7 @@ import com.deenislam.app.ui.TasbihRoute
 fun SettingsScreen(navController: NavController) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("সেটিংস ও আরও", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text("Deen Islam v1.0.0", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 8.dp))
+        Text("Deen Islam v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 8.dp))
         Text("Supabase: eprpctflkquwapchlsnr", style = MaterialTheme.typography.bodySmall)
         Button(onClick = { navController.navigate(HadithRoute) }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("📚 হাদিস") }
         Button(onClick = { navController.navigate(QiblaRoute) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("🧭 কিবলা কম্পাস") }
