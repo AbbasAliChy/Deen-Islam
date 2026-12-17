@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the offline Quran asset from the pinned free dataset.
 
-Source: oatmanelfarji/quran-cloud-json (pinned commit).
+Source: oatmanelfarji/quran-cloud-json (main branch).
 Uthmani Arabic + Bangla (Muhiuddin Khan) translation.
 Run: python3 scripts/build_quran_asset.py
 """

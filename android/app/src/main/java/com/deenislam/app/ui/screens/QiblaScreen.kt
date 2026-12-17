@@ -61,8 +61,10 @@ fun qiblaAngle(lat: Double, lng: Double): Double {
 @Composable
 fun QiblaScreen() {
     val context = LocalContext.current
+    val sensorManager = remember(context) { context.getSystemService(Context.SENSOR_SERVICE) as SensorManager }
+    val rotationSensor = remember(sensorManager) { sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) }
+    val hasSensor = rotationSensor != null
     var heading by remember { mutableFloatStateOf(0f) }
-    var hasSensor by remember { mutableStateOf(true) }
     var lat by remember { mutableStateOf(DEFAULT_LAT) }
     var lng by remember { mutableStateOf(DEFAULT_LNG) }
     var useDeviceLocation by remember { mutableStateOf(false) }
@@ -93,10 +95,8 @@ fun QiblaScreen() {
         }
     }
 
-    DisposableEffect(context) {
-        val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        val rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-        hasSensor = rotationSensor != null
+    DisposableEffect(sensorManager, rotationSensor) {
+        if (rotationSensor == null) return@DisposableEffect onDispose {}
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent?) {
                 if (event?.sensor?.type == Sensor.TYPE_ROTATION_VECTOR) {
@@ -112,9 +112,7 @@ fun QiblaScreen() {
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
-        if (rotationSensor != null) {
-            sensorManager.registerListener(listener, rotationSensor, SensorManager.SENSOR_DELAY_UI)
-        }
+        sensorManager.registerListener(listener, rotationSensor, SensorManager.SENSOR_DELAY_UI)
         onDispose { sensorManager.unregisterListener(listener) }
     }
 

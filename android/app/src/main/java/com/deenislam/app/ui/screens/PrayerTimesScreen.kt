@@ -134,17 +134,21 @@ fun PrayerTimesScreen() {
         if (granted) applyDeviceLocation()
     }
 
+    fun onFetchFailed() {
+        if (times == null) {
+            error = "নামাজের সময় আনা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"
+        } else {
+            usingSavedTimes = true
+        }
+    }
+
     LaunchedEffect(lat, lng, reloadToken) {
         loading = true
         try {
             val response = PrayerTimesApi.getTimes(lat, lng)
             val timings = response.data?.timings
             if (timings == null) {
-                if (times == null) {
-                    error = "নামাজের সময় আনা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"
-                } else {
-                    usingSavedTimes = true
-                }
+                onFetchFailed()
             } else {
                 times = timings
                 hijri = formatHijri(response.data?.date?.hijri)
@@ -169,11 +173,7 @@ fun PrayerTimesScreen() {
         } catch (exception: CancellationException) {
             throw exception
         } catch (_: Exception) {
-            if (times == null) {
-                error = "নামাজের সময় আনা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"
-            } else {
-                usingSavedTimes = true
-            }
+            onFetchFailed()
         } finally {
             loading = false
         }
