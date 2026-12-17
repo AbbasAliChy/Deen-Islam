@@ -1,23 +1,29 @@
-# Content import scripts
+# Content asset scripts
 
-## Phase 2 import
+The app is offline-first: all religious content is stored in `android/app/src/main/assets/`.
 
-`import_content.py` loads full Quran + six hadith collections + Hisnul Muslim duas into Supabase. Source files are cloned by `.github/workflows/import-content.yml` and intentionally not vendored into this repository.
-
-### Local validation
+## Build
 
 ```bash
-python3 -m pip install -r scripts/requirements.txt
-python3 scripts/import_content.py --dry-run \
-  --quran-dir /path/to/quran-cloud-json \
-  --hadith-dir /path/to/HadithBangla/kutub-al-sittah-database \
-  --duas-file /path/to/hisnul_muslim/src/data/duas.ts
+# Rebuild quran_bn.json from the free GitHub dataset
+python3 scripts/build_quran_asset.py
+
+# Rebuild duas_bn.json from the pinned DeenOne dua dataset
+python3 scripts/build_dua_asset.py
 ```
 
-Expected validation totals: 114 surahs, 6,236 ayahs, 34,229 hadiths across six collections, and 274 dua/notes entries.
+## Validate
 
-### Supabase write
+```bash
+python3 scripts/validate_dua_asset.py
+python3 scripts/validate_content_assets.py
+```
 
-Use GitHub Actions after adding repository Actions secret `SUPABASE_SERVICE_ROLE_KEY`. Never use the service-role key in Android or expose it in logs. The workflow supports `all`, `quran`, `hadith`, `duas`, or `surahs`.
+`validate_content_assets.py` checks the Quran asset (114 surahs, 6,236 ayahs with Arabic and Bangla) and the Namaz Shiksha and Islamic Basics guide files (structure, section count and accidental non-Bengali text).
 
-For detailed source credits and license cautions, see [`docs/CONTENT_SOURCES.md`](../docs/CONTENT_SOURCES.md).
+## Content guides
+
+- `namaz_shiksha.json` — offline Namaz Shiksha content for the app
+- `islamic_basics.json` — offline Islamic basics content for the app
+
+For sources, attribution and review notes, see [`docs/CONTENT_SOURCES.md`](../docs/CONTENT_SOURCES.md).

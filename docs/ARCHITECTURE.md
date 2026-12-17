@@ -2,46 +2,40 @@
 
 ## Overview
 
-```
-┌─────────────────┐     HTTPS      ┌──────────────────┐
-│  Android App    │ ─────────────► │  Supabase        │
-│  Kotlin/Compose │                │  PostgreSQL      │
-│  (android/)     │                │  Auth + RLS      │
-└────────┬────────┘                │  ap-southeast-1  │
-         │                         └──────────────────┘
-         │ Aladhan API (prayer times, free)
-         ▼
-┌─────────────────┐     ┌──────────────────┐
-│  Vercel Web     │     │  GitHub Actions  │
-│  Landing page   │     │  APK Build +     │
-│  (web/)         │     │  Release         │
-└─────────────────┘     └──────────────────┘
-```
+Deen Islam is an offline-first Android app. All religious content is bundled inside the APK.
+There is no backend, no account, no login, no cloud sync, and no analytics.
 
-## Supabase
-
-- **Project ref:** `eprpctflkquwapchlsnr`
-- **URL:** `https://eprpctflkquwapchlsnr.supabase.co`
-- **Region:** `ap-southeast-1` (Singapore) — বাংলাদেশের সবচেয়ে কাছের রিজিয়ন
-- **Tables (11):** `profiles`, `surahs`, `ayahs`, `hadith_books`, `hadiths`, `duas`, `bookmarks`, `user_progress`, `tasbih_sessions`, `app_config`, `announcements`
-- **Security:** RLS enabled everywhere. Content tables = public read; user tables = `auth.uid() = user_id`.
-- **Keys:** App uses only the ANON/publishable key (safe for client). `service_role` key NEVER ships in the app.
+```
+┌──────────────────────────────┐
+│  Android App                 │
+│  Kotlin + Jetpack Compose    │
+│                              │
+│  assets/quran_bn.json        │  114 surahs, 6,236 ayahs (Arabic + Bangla)
+│  assets/duas_bn.json         │  421 duas (Bengali-first)
+│  assets/namaz_shiksha.json   │  Namaz Shiksha guides
+│  assets/islamic_basics.json  │  Islamic basics guides
+│  shared preferences          │  Last cached prayer times
+└──────────────┬───────────────┘
+               │ optional HTTPS (prayer times only)
+               ▼
+      Aladhan API (free, no key)
+```
 
 ## Android
 
-- **Language:** Kotlin 2.0, **UI:** Jetpack Compose + Material 3
+- **Language:** Kotlin, **UI:** Jetpack Compose + Material 3
 - **Min SDK:** 26 (Android 8.0), **Target:** 34 (Android 14)
 - **Navigation:** Navigation Compose (type-safe routes)
-- **Data:** Supabase-KT (Postgrest/Auth/Realtime) + Ktor + kotlinx.serialization
-- **Prayer times:** Aladhan API (Method 1, Karachi — BD-তে প্রচলিত)
-- **Qibla:** Rotation Vector sensor + great-circle bearing to Kaaba (21.4225°N, 39.8262°E)
+- **Data:** Bundled JSON assets read with kotlinx.serialization; SharedPreferences for the daily prayer-time cache
+- **Prayer times:** Aladhan API (Method 1, Karachi) with a same-day local cache; the cached times are shown when offline
+- **Qibla:** Rotation Vector sensor + great-circle bearing to the Kaaba (21.4225°N, 39.8262°E), using the device location when permission is given
+- **Permissions:** Internet (prayer times only) and location (prayer times and Qibla)
 
-## Web (Vercel)
+## Screens
 
-- Static site in `web/` — Root Directory = `web`
-- Pages: `index.html` (landing + APK download), `privacy.html`
-- Security headers via `vercel.json`
+- Home, Quran, Namaz Shiksha, Islamic Basics, Prayer Times, Qibla, Tasbih, Duas, Settings.
 
 ## CI/CD
 
-- `.github/workflows/android.yml` — push/PR-এ Debug APK build, tag-এ (`v*`) GitHub Release
+- `.github/workflows/android.yml` validates the bundled content assets and runs unit tests and debug APK builds on push/PR.
+- On tags (`v*`), the workflow uploads the debug APK to a GitHub Release. A signed release build is still a future task.

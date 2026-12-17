@@ -18,8 +18,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate bundled Bengali dua content
-        run: python3 scripts/validate_dua_asset.py
+      - name: Validate bundled offline content
+        run: |
+          python3 scripts/validate_dua_asset.py
+          python3 scripts/validate_content_assets.py
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
