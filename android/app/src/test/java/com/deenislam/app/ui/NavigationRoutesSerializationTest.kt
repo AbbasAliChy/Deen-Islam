@@ -12,7 +12,8 @@ class NavigationRoutesSerializationTest {
     fun everyTypedNavigationRouteCanBeSerialized() {
         assertRoundTrip(HomeRoute.serializer(), HomeRoute)
         assertRoundTrip(QuranRoute.serializer(), QuranRoute)
-        assertRoundTrip(HadithRoute.serializer(), HadithRoute)
+        assertRoundTrip(NamazShikshaRoute.serializer(), NamazShikshaRoute)
+        assertRoundTrip(IslamicBasicsRoute.serializer(), IslamicBasicsRoute)
         assertRoundTrip(PrayerRoute.serializer(), PrayerRoute)
         assertRoundTrip(QiblaRoute.serializer(), QiblaRoute)
         assertRoundTrip(TasbihRoute.serializer(), TasbihRoute)

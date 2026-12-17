@@ -1,6 +1,6 @@
 # Deen Islam — দ্বীন ইসলাম
 
-সম্পূর্ণ ইসলামিক অ্যান্ড্রয়েড অ্যাপ — কুরআন, হাদিস, নামাজের সময়, কিবলা, তাসবিহ, দোয়া ও হিজরি ক্যালেন্ডার একসাথে।
+সম্পূর্ণ অফলাইন ইসলামিক অ্যান্ড্রয়েড অ্যাপ — কুরআন, নামাজ শিক্ষা, নামাজের সময়, কিবলা, তাসবিহ, দোয়া ও মৌলিক ইসলামিক শিক্ষা একসাথে।
 
 > **"তোমাদের মধ্যে সর্বোত্তম সে, যে কুরআন শেখে ও শেখায়।"** — বুখারী
 
@@ -10,36 +10,29 @@
 
 | ফিচার | বিবরণ |
 |---|---|
-| 📖 **কুরআন** | ১১৪ সূরা, ৬,২৩৬ আরবি আয়াত, বাংলা ও ইংরেজি অনুবাদ |
-| 📚 **হাদিস** | ছয়টি প্রধান সংগ্রহ, ৩৪,২২৯টি সোর্স রেকর্ড; বই বেছে পেজ ধরে পড়া |
-| 🕌 **নামাজের সময়** | লোকেশন অনুযায়ী নির্ভুল সময় + নোটিফিকেশন |
-| 🧭 **কিবলা কম্পাস** | লাইভ কম্পাস দিয়ে কাবার দিক |
-| 📿 **তাসবিহ কাউন্টার** | ডিজিটাল জিকর কাউন্টার + হিস্ট্রি |
-| 🤲 **দোয়া ও যিকর** | হিসনুল মুসলিমের ২৭৪টি দোয়া/নোট (সোর্সে থাকা আরবি ও ইংরেজি; বাংলা অনুবাদ নেই) |
-| 📅 **হিজরি ক্যালেন্ডার** | বাংলা তারিখসহ হিজরি ক্যালেন্ডার |
-| 🔖 **বুকমার্ক ও প্রগ্রেস** | Supabase সিঙ্ক — সব ডিভাইসে একই |
+| 📖 **কুরআন** | ১১৪ সূরা, ৬,২৩৬ আয়াত — আরবি ও বাংলা অনুবাদ, সম্পূর্ণ অফলাইনে |
+| 🕌 **নামাজ শিক্ষা** | ওজু, গোসল, তায়াম্মুম, নামাজের ধাপ, রাকাত ও দোয়া — আরবি, উচ্চারণ ও অর্থসহ |
+| ⏰ **নামাজের সময়** | লোকেশন অনুযায়ী সময় (ফ্রি Aladhan API); একই দিনের সময় ফোনে সংরক্ষিত থাকে |
+| 🧭 **কিবলা কম্পাস** | ফোনের সেন্সর ও অবস্থান দিয়ে কাবার দিক |
+| 📿 **তাসবিহ কাউন্টার** | ডিজিটাল জিকর কাউন্টার |
+| 🤲 **দোয়া ও যিকর** | ৪২১টি দোয়া/যিকর — ১৬টি বিষয়, বাংলা অর্থ ও উচ্চারণসহ, অফলাইনে |
+| 📘 **ইসলামিক শিক্ষা** | ঈমান ও ইসলামের স্তম্ভ, পাঁচ কালিমা, পবিত্রতা, রোজা, যাকাত, হজ্জ, কুরবানি, হিজরি মাস ও নবীজীর সংক্ষিপ্ত জীবনী |
 
 ## 🏗️ আর্কিটেকচার
 
 ```
 Deen-Islam/
 ├── android/          # Kotlin + Jetpack Compose (Native Android)
-├── web/              # Vercel ল্যান্ডিং পেজ + Privacy Policy
-├── supabase/         # PostgreSQL স্কিমা + মাইগ্রেশন
-├── docs/             # আর্কিটেকচার ও রোডম্যাপ
+├── docs/             # আর্কিটেকচার, কনটেন্ট সূত্র ও রোডম্যাপ
+├── scripts/          # অফলাইন ডেটা তৈরি ও যাচাইয়ের স্ক্রিপ্ট
 └── .github/workflows # অটো APK বিল্ড
 ```
 
 - **অ্যাপ:** Kotlin, Jetpack Compose, Material 3, Navigation Compose
-- **ব্যাকএন্ড:** Supabase (PostgreSQL + Auth + RLS) — `ap-southeast-1` (Singapore)
-- **হোস্টিং:** Vercel (ল্যান্ডিং পেজ)
-- **CI/CD:** GitHub Actions → APK Release
+- **ডেটা:** সম্পূর্ণ অফলাইন — কুরআন, দোয়া ও শিক্ষামূলক বিষয়বস্তু APK-এর ভেতরে `assets/` ফোল্ডারে আছে
+- **ব্যাকএন্ড নেই:** কোনো Supabase, লগইন, অ্যাকাউন্ট বা ক্লাউড সিঙ্ক নেই
+- **ইন্টারনেট:** শুধু নামাজের সময় আনার জন্য ফ্রি Aladhan API ব্যবহার হয়; ব্যর্থ হলে শেষ সংরক্ষিত সময় দেখানো হয়
 - **Content sources, attribution and quality notes:** [`docs/CONTENT_SOURCES.md`](docs/CONTENT_SOURCES.md)
-
-### Live content status
-- Supabase contains 114 surahs, 6,236 ayahs, 34,229 hadith records across six collections, and 274 dua/notes entries.
-- Some source hadith records have blank text/translation fields; source data is preserved as supplied. The dua source has 30 explanatory entries without Arabic and no Bangla translations.
-- Some upstream datasets have no explicit data license. Verify reuse permissions before redistribution; do not treat automated data checks as scholarly review.
 
 ## 🚀 দ্রুত শুরু
 
@@ -47,25 +40,21 @@ Deen-Islam/
 ```bash
 cd android
 # Android Studio দিয়ে খুলুন অথবা:
+gradle wrapper --gradle-version 8.7
 ./gradlew assembleDebug
 # APK: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-### Supabase
-- Dashboard: https://supabase.com/dashboard/project/eprpctflkquwapchlsnr
-- URL: `https://eprpctflkquwapchlsnr.supabase.co`
-- স্কিমা: `supabase/migrations/001_init.sql`
+### কনটেন্ট যাচাই
+```bash
+python3 scripts/validate_dua_asset.py
+python3 scripts/validate_content_assets.py
+```
 
-### Vercel (ল্যান্ডিং পেজ)
-- `web/` ফোল্ডারটি Vercel-এ ডিপ্লয় করা হয় (Root Directory: `web`)
-
-## 📥 ডাউনলোড
-
-ল্যান্ডিং পেজ থেকে APK ডাউনলোড করুন — [web/index.html](web/index.html) দেখুন।
-
-## 🤝 কন্ট্রিবিউট
-
-Pull Request স্বাগতম। `docs/ROADMAP.md` দেখুন।
+### কুরআনের অফলাইন ডেটা নতুন করে তৈরি
+```bash
+python3 scripts/build_quran_asset.py
+```
 
 ## 📄 লাইসেন্স
 

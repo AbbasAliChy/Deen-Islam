@@ -115,7 +115,7 @@ fun DuasScreen() {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
                 Text("দোয়া ও যিকির", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("${duas.size}টি পাঠ • কিছুতে বাংলা অর্থ/উচ্চারণ নেই", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${duas.size}টি দোয়া ও যিকির • অফলাইনে সংরক্ষিত", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (loading) CircularProgressIndicator()
         }
@@ -125,7 +125,7 @@ fun DuasScreen() {
             color = MaterialTheme.colorScheme.secondaryContainer,
         ) {
             Text(
-                "বাংলা অর্থ ও উচ্চারণ-সহায়তা DeenOne Dua API dataset থেকে নেওয়া; কিছু পাঠে এগুলো নেই। প্রতিটি পাঠের সূত্র মিলিয়ে দেখুন।",
+                "দোয়ার তথ্য DeenOne Dua API ডেটাসেট থেকে নেওয়া; কিছু পাঠে বাংলা অর্থ বা উচ্চারণ নেই। প্রতিটি পাঠের সূত্র মিলিয়ে দেখুন।",
                 modifier = Modifier.padding(12.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,

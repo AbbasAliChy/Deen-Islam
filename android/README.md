@@ -1,6 +1,6 @@
 # Deen Islam — Android App
 
-Kotlin + Jetpack Compose native Android app.
+Kotlin + Jetpack Compose native Android app. Fully offline content; the only network call is the optional prayer-times request to the free Aladhan API.
 
 ## Requirements
 - Android Studio Hedgehog+ (or newer)
@@ -18,18 +18,26 @@ gradle wrapper --gradle-version 8.7
 
 > রিপোজিটরিতে Gradle wrapper jar/script রাখা হয়নি; CI সরাসরি Gradle 8.7 ব্যবহার করে।
 
-## Supabase Config
-`app/build.gradle.kts`-এ `SUPABASE_URL` ও `SUPABASE_ANON_KEY` BuildConfig-এ দেওয়া আছে (anon key client-এ safe)।
+## Offline assets
+`app/src/main/assets/` contains:
+- `quran_bn.json` — 114 surahs, 6,236 ayahs (Arabic + Bangla)
+- `duas_bn.json` — 421 Bengali-first duas
+- `namaz_shiksha.json` — Namaz Shiksha guide
+- `islamic_basics.json` — Islamic basics guide
 
-## Product quality and tests
-See [`docs/ANDROID_PRODUCT_PLAN.md`](../docs/ANDROID_PRODUCT_PLAN.md) for the Bengali-first roadmap and content/release checks. Dua & Dhikr reads the bundled Bengali-only `app/src/main/assets/duas_bn.json`, so its list works offline and does not request English fields from Supabase. Regenerate/validate the asset from the pinned upstream dataset with `python3 scripts/build_dua_asset.py` and `python3 scripts/validate_dua_asset.py`. Android CI validates the content asset and runs navigation/data serialization unit tests before packaging the APK.
+Validate them with:
+```bash
+python3 scripts/validate_dua_asset.py
+python3 scripts/validate_content_assets.py
+```
 
 ## Screens
 - `HomeScreen` — ফিচার গ্রিড
-- `QuranScreen` — Supabase থেকে সূরা/আয়াত
-- `HadithScreen` — হাদিস বই + হাদিস
-- `PrayerTimesScreen` — Aladhan API + লোকেশন
-- `QiblaScreen` — Rotation Vector কম্পাস
+- `QuranScreen` — অফলাইন সূরা ও আয়াত
+- `NamazShikshaScreen` — নামাজ শিক্ষা
+- `IslamicBasicsScreen` — ইসলামিক মৌলিক শিক্ষা
+- `PrayerTimesScreen` — Aladhan API + লোকেশন + সংরক্ষিত সময়
+- `QiblaScreen` — লোকেশন ও Rotation Vector কম্পাস
 - `TasbihScreen` — জিকর কাউন্টার
-- `DuasScreen` — দোয়া তালিকা
+- `DuasScreen` — অফলাইন দোয়া তালিকা
 - `SettingsScreen` — আরও ফিচার
