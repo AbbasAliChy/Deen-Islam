@@ -1,20 +1,30 @@
 package com.deenislam.app.ui.screens
 
 import android.content.Context
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,12 +34,20 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.deenislam.app.ui.components.ArabicPanel
+import com.deenislam.app.ui.components.Pill
+import com.deenislam.app.ui.components.ScreenHero
+import com.deenislam.app.ui.theme.AmiriFamily
+import com.deenislam.app.ui.theme.EmeraldDeep
+import com.deenislam.app.ui.theme.GoldAccent
+import com.deenislam.app.ui.theme.GoldSoft
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -106,49 +124,56 @@ fun QuranScreen() {
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         if (selectedSurah == null) {
-            Text(
-                "কুরআন — ১১৪ সূরা",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+            ScreenHero(
+                title = "কুরআন",
+                subtitle = "আরবি ও বাংলা অনুবাদ — সম্পূর্ণ অফলাইনে",
+                arabic = "القرآن الكريم",
                 modifier = Modifier.padding(top = 12.dp),
-            )
-            Text(
-                "আরবি ও বাংলা অনুবাদ — সম্পূর্ণ অফলাইনে",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
+            ) {
+                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Pill("১১৪ সূরা", GoldSoft, EmeraldDeep)
+                    Pill("৬,২৩৬ আয়াত", Color.White.copy(alpha = 0.16f), Color.White)
+                }
+            }
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
                 singleLine = true,
-                label = { Text("সূরার নাম বা নম্বর খুঁজুন") },
+                shape = RoundedCornerShape(16.dp),
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                placeholder = { Text("সূরার নাম বা নম্বর খুঁজুন") },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                ),
             )
         } else {
             TextButton(
                 onClick = { selectedSurahId = null },
-                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 6.dp),
             ) { Text("← সূরা তালিকায় ফিরুন") }
-            Text(
-                "${selectedSurah.id}. ${selectedSurah.nameBn} (${selectedSurah.nameEn})",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                "${selectedSurah.nameAr} • ${selectedSurah.meaningBn} • ${selectedSurah.revelation} • ${selectedSurah.totalAyahs} আয়াত",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 6.dp),
-            )
+            ScreenHero(
+                title = "${selectedSurah.id}. ${selectedSurah.nameBn}",
+                subtitle = "${selectedSurah.nameEn} • ${selectedSurah.meaningBn}",
+                arabic = selectedSurah.nameAr,
+            ) {
+                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Pill(selectedSurah.revelation, GoldSoft, EmeraldDeep)
+                    Pill("${selectedSurah.totalAyahs} আয়াত", Color.White.copy(alpha = 0.16f), Color.White)
+                }
+            }
         }
 
         error?.let { message ->
             Card(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
             ) {
-                Column(Modifier.padding(12.dp)) {
+                Column(Modifier.padding(14.dp)) {
                     Text(message, color = MaterialTheme.colorScheme.onErrorContainer)
                     Button(onClick = { reloadToken++ }, modifier = Modifier.padding(top = 8.dp)) {
                         Text("আবার চেষ্টা করুন")
@@ -157,29 +182,61 @@ fun QuranScreen() {
             }
         }
         if (loading) {
-            Text("লোড হচ্ছে…", modifier = Modifier.padding(vertical = 8.dp))
+            Text(
+                "লোড হচ্ছে…",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 12.dp),
+            )
         }
 
         if (selectedSurah == null) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 items(visibleSurahs, key = { it.id }) { surah ->
                     Card(
                         modifier = Modifier.fillMaxWidth().clickable { selectedSurahId = surah.id },
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                     ) {
-                        Column(Modifier.padding(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .background(GoldSoft, RoundedCornerShape(13.dp)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    "${surah.id}",
+                                    color = EmeraldDeep,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    "${surah.nameBn} — ${surah.nameEn}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    "${surah.meaningBn} • ${surah.totalAyahs} আয়াত • ${surah.revelation}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                             Text(
-                                "${surah.id}. ${surah.nameBn} — ${surah.nameEn}",
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                "${surah.nameAr} • ${surah.meaningBn} • ${surah.totalAyahs} আয়াত • ${surah.revelation}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                surah.nameAr,
+                                fontFamily = AmiriFamily,
+                                fontSize = 22.sp,
+                                color = MaterialTheme.colorScheme.primary,
                             )
                         }
                     }
@@ -197,25 +254,48 @@ fun QuranScreen() {
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(selectedSurah.ayahs, key = { it.number }) { ayah ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                     ) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(
-                                ayah.arabic,
-                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 42.sp),
-                                textAlign = TextAlign.End,
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            Row(
                                 modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .background(GoldSoft, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        "${ayah.number}",
+                                        color = EmeraldDeep,
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                }
+                                ArabicPanel(text = ayah.arabic, modifier = Modifier.weight(1f))
+                            }
+                            Text(
+                                "(${selectedSurah.id}:${ayah.number})",
+                                color = GoldAccent,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.padding(top = 10.dp),
                             )
                             Text(
-                                "(${selectedSurah.id}:${ayah.number}) ${ayah.bangla}",
-                                modifier = Modifier.padding(top = 8.dp),
-                                style = MaterialTheme.typography.bodyMedium,
+                                ayah.bangla,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(top = 4.dp),
                             )
                         }
                     }

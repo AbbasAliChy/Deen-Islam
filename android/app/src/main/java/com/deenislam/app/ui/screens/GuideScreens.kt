@@ -1,7 +1,10 @@
 package com.deenislam.app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,11 +13,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,14 +33,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.deenislam.app.data.GuideEntry
 import com.deenislam.app.data.GuideSection
 import com.deenislam.app.data.loadGuide
+import com.deenislam.app.ui.components.ArabicPanel
+import com.deenislam.app.ui.components.NoteCard
+import com.deenislam.app.ui.components.Pill
+import com.deenislam.app.ui.components.ScreenHero
+import com.deenislam.app.ui.theme.EmeraldDeep
+import com.deenislam.app.ui.theme.EmeraldPrimary
+import com.deenislam.app.ui.theme.GoldAccent
+import com.deenislam.app.ui.theme.GoldSoft
 import kotlinx.coroutines.CancellationException
 
 @Composable
@@ -41,6 +55,7 @@ fun NamazShikshaScreen() {
     GuideContentScreen(
         title = "নামাজ শিক্ষা",
         subtitle = "ওজু, নামাজের নিয়ম ও দোয়াসমূহ — অফলাইনে",
+        arabic = "الصلاة",
         assetName = "namaz_shiksha.json",
     )
 }
@@ -50,12 +65,13 @@ fun IslamicBasicsScreen() {
     GuideContentScreen(
         title = "ইসলামিক মৌলিক শিক্ষা",
         subtitle = "ঈমান, কালিমা, রোজা, যাকাত ও হজ্জ — অফলাইনে",
+        arabic = "الإسلام",
         assetName = "islamic_basics.json",
     )
 }
 
 @Composable
-private fun GuideContentScreen(title: String, subtitle: String, assetName: String) {
+private fun GuideContentScreen(title: String, subtitle: String, arabic: String, assetName: String) {
     val context = LocalContext.current
     var sections by remember { mutableStateOf<List<GuideSection>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -79,22 +95,39 @@ private fun GuideContentScreen(title: String, subtitle: String, assetName: Strin
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(top = 12.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ScreenHero(
+                title = title,
+                subtitle = subtitle,
+                arabic = arabic,
+            ) {
+                if (sections.isNotEmpty()) {
+                    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Pill("${sections.size}টি বিভাগ", GoldSoft, EmeraldDeep)
+                        Pill("সম্পূর্ণ অফলাইনে", Color.White.copy(alpha = 0.16f), Color.White)
+                    }
+                }
             }
         }
         if (loading) {
-            item { Text("লোড হচ্ছে…", style = MaterialTheme.typography.bodyMedium) }
+            item {
+                Text(
+                    "লোড হচ্ছে…",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
         error?.let { message ->
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
                         Text(message, color = MaterialTheme.colorScheme.onErrorContainer)
                         Button(onClick = { reloadToken++ }, modifier = Modifier.padding(top = 8.dp)) {
                             Text("আবার চেষ্টা করুন")
@@ -103,69 +136,95 @@ private fun GuideContentScreen(title: String, subtitle: String, assetName: Strin
                 }
             }
         }
-        items(sections, key = { it.id }) { section ->
+        itemsIndexed(sections, key = { _, section -> section.id }) { index, section ->
             val expanded = expandedId == section.id
             Card(
                 modifier = Modifier.fillMaxWidth().clickable {
                     expandedId = if (expanded) null else section.id
                 },
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
             ) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(section.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .background(
+                                    if (expanded) EmeraldPrimary else GoldSoft,
+                                    RoundedCornerShape(12.dp),
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                "${index + 1}",
+                                color = if (expanded) Color.White else EmeraldDeep,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                        }
+                        Column(
+                            Modifier.weight(1f).padding(horizontal = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(section.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             section.summary?.takeIf { it.isNotBlank() }?.let {
-                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    it,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                         Text(
                             if (expanded) "▲" else "▼",
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = EmeraldPrimary,
                         )
                     }
-                    if (expanded) {
-                        Spacer(Modifier.height(12.dp))
-                        section.entries.forEach { entry ->
-                            GuideEntryView(entry)
+                    AnimatedVisibility(visible = expanded) {
+                        Column {
                             Spacer(Modifier.height(14.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            section.entries.forEachIndexed { entryIndex, entry ->
+                                Spacer(Modifier.height(14.dp))
+                                GuideEntryView(entry)
+                                if (entryIndex != section.entries.lastIndex) {
+                                    Spacer(Modifier.height(14.dp))
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                                }
+                            }
                         }
                     }
                 }
             }
         }
         item {
-            Text(
-                "এই বিষয়বস্তু মৌলিক শিক্ষার সংক্ষিপ্তসার। আমলের আগে নির্ভরযোগ্য সূত্র যাচাই করুন।",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            NoteCard("এই বিষয়বস্তু মৌলিক শিক্ষার সংক্ষিপ্তসার। আমলের আগে নির্ভরযোগ্য সূত্র যাচাই করুন।")
         }
     }
 }
 
 @Composable
 private fun GuideEntryView(entry: GuideEntry) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         entry.title.takeIf { it.isNotBlank() }?.let {
             Text(
                 it,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = EmeraldPrimary,
             )
         }
         entry.arabic?.takeIf { it.isNotBlank() }?.let {
-            Text(
-                it,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.End,
-                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 40.sp),
-            )
+            ArabicPanel(text = it, fontSize = 25, lineHeight = 42)
         }
         entry.pronunciation?.takeIf { it.isNotBlank() }?.let {
-            Text("উচ্চারণ: $it", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("উচ্চারণ:", style = MaterialTheme.typography.labelLarge, color = GoldAccent)
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = EmeraldDeep, fontWeight = FontWeight.SemiBold)
+            }
         }
         entry.meaning?.takeIf { it.isNotBlank() }?.let {
             Text("অর্থ: $it", style = MaterialTheme.typography.bodyLarge)
@@ -174,7 +233,24 @@ private fun GuideEntryView(entry: GuideEntry) {
             Text(it, style = MaterialTheme.typography.bodyMedium)
         }
         entry.steps?.takeIf { it.isNotEmpty() }?.forEachIndexed { index, step ->
-            Text("${index + 1}. $step", style = MaterialTheme.typography.bodyMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Box(
+                    modifier = Modifier.size(24.dp).background(GoldSoft, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "${index + 1}",
+                        color = EmeraldDeep,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+                Text(step, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            }
         }
     }
 }
