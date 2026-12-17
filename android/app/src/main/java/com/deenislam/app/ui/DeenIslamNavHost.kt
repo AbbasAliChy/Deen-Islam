@@ -1,19 +1,25 @@
 package com.deenislam.app.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -28,6 +34,7 @@ import com.deenislam.app.ui.screens.QiblaScreen
 import com.deenislam.app.ui.screens.QuranScreen
 import com.deenislam.app.ui.screens.SettingsScreen
 import com.deenislam.app.ui.screens.TasbihScreen
+import com.deenislam.app.ui.theme.EmeraldPrimary
 import kotlinx.serialization.Serializable
 
 @Serializable object HomeRoute
@@ -48,25 +55,44 @@ fun DeenIslamNavHost() {
 
     val bottomItems = listOf(
         Triple(HomeRoute, "হোম", Icons.Filled.Home),
-        Triple(QuranRoute, "কুরআন", Icons.Filled.Search),
-        Triple(NamazShikshaRoute, "নামাজ শিক্ষা", Icons.Filled.Favorite),
+        Triple(QuranRoute, "কুরআন", Icons.AutoMirrored.Filled.List),
+        Triple(NamazShikshaRoute, "নামাজ শিক্ষা", Icons.Filled.Place),
         Triple(SettingsRoute, "সেটিংস", Icons.Filled.Settings),
     )
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar {
-                bottomItems.forEach { (route, label, icon) ->
-                    val selected = currentDestination?.hasRoute(route::class) == true
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { navController.navigate(route) },
-                        icon = { Icon(icon, contentDescription = label) },
-                        label = { Text(label) },
-                    )
+            Column {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 0.dp,
+                ) {
+                    bottomItems.forEach { (route, label, icon) ->
+                        val selected = currentDestination?.hasRoute(route::class) == true
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { navController.navigate(route) },
+                            icon = { Icon(icon, contentDescription = label) },
+                            label = {
+                                Text(
+                                    label,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = EmeraldPrimary,
+                                selectedTextColor = EmeraldPrimary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        )
+                    }
                 }
             }
-        }
+        },
     ) { padding ->
         NavHost(navController = navController, startDestination = HomeRoute, modifier = Modifier.padding(padding)) {
             composable<HomeRoute> { HomeScreen(navController) }

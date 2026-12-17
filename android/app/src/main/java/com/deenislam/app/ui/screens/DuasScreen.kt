@@ -2,26 +2,31 @@ package com.deenislam.app.ui.screens
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,12 +35,19 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.deenislam.app.ui.components.ArabicPanel
+import com.deenislam.app.ui.components.NoteCard
+import com.deenislam.app.ui.components.Pill
+import com.deenislam.app.ui.components.ScreenHero
+import com.deenislam.app.ui.theme.EmeraldDeep
+import com.deenislam.app.ui.theme.EmeraldPrimary
+import com.deenislam.app.ui.theme.GoldAccent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -109,27 +121,18 @@ fun DuasScreen() {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Column(Modifier.weight(1f)) {
-                Text("দোয়া ও যিকির", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("${duas.size}টি দোয়া ও যিকির • অফলাইনে সংরক্ষিত", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (loading) CircularProgressIndicator()
-        }
-
-        Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.secondaryContainer,
+        ScreenHero(
+            title = "দোয়া ও যিকির",
+            subtitle = "${duas.size}টি দোয়া ও যিকির • অফলাইনে সংরক্ষিত",
+            modifier = Modifier.padding(top = 12.dp),
         ) {
-            Text(
-                "দোয়ার তথ্য DeenOne Dua API ডেটাসেট থেকে নেওয়া; কিছু পাঠে বাংলা অর্থ বা উচ্চারণ নেই। প্রতিটি পাঠের সূত্র মিলিয়ে দেখুন।",
-                modifier = Modifier.padding(12.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
+            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill("সকাল • সন্ধ্যা", Color.White.copy(alpha = 0.16f), Color.White)
+                Pill("দৈনন্দিন", Color.White.copy(alpha = 0.16f), Color.White)
+            }
         }
 
         OutlinedTextField(
@@ -137,8 +140,18 @@ fun DuasScreen() {
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("দোয়া, বিষয় বা সূত্র খুঁজুন") },
+            shape = RoundedCornerShape(16.dp),
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            placeholder = { Text("দোয়া, বিষয় বা সূত্র খুঁজুন") },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                focusedBorderColor = EmeraldPrimary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            ),
         )
+
+        NoteCard("দোয়ার তথ্য DeenOne Dua API ডেটাসেট থেকে নেওয়া; কিছু পাঠে বাংলা অর্থ বা উচ্চারণ নেই। প্রতিটি পাঠের সূত্র মিলিয়ে দেখুন।")
 
         if (categories.isNotEmpty()) {
             Row(
@@ -149,20 +162,48 @@ fun DuasScreen() {
                     selected = selectedCategory == null,
                     onClick = { selectedCategory = null },
                     label = { Text("সব") },
+                    shape = CircleShape,
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedLabelColor = EmeraldDeep,
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
                 )
                 categories.forEach { category ->
                     FilterChip(
                         selected = selectedCategory == category,
                         onClick = { selectedCategory = if (selectedCategory == category) null else category },
                         label = { Text(category) },
+                        shape = CircleShape,
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = EmeraldDeep,
+                            containerColor = MaterialTheme.colorScheme.surface,
+                        ),
                     )
                 }
             }
         }
 
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                if (loading && duas.isEmpty()) "দোয়া আনা হচ্ছে…" else "${visibleDuas.size}টি দেখানো হচ্ছে",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (loading) CircularProgressIndicator(modifier = Modifier.padding(2.dp), strokeWidth = 2.dp)
+        }
+
         error?.let { message ->
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
                     Text(message, color = MaterialTheme.colorScheme.onErrorContainer)
                     Button(onClick = { reloadToken++ }, modifier = Modifier.padding(top = 8.dp)) {
                         Text("আবার চেষ্টা করুন")
@@ -170,12 +211,6 @@ fun DuasScreen() {
                 }
             }
         }
-
-        Text(
-            if (loading && duas.isEmpty()) "দোয়া আনা হচ্ছে…" else "${visibleDuas.size}টি দেখানো হচ্ছে",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
 
         if (!loading && duas.isEmpty() && error == null) {
             Text("এখন কোনো দোয়া পাওয়া যায়নি। একটু পরে আবার চেষ্টা করুন।")
@@ -185,12 +220,12 @@ fun DuasScreen() {
 
         LazyColumn(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(visibleDuas, key = { it.id }) { dua ->
                 DuaCard(dua)
             }
-
         }
     }
 }
@@ -199,40 +234,60 @@ fun DuasScreen() {
 private fun DuaCard(dua: Dua) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(dua.category, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            Text(dua.title_bn, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            val arabic = dua.arabic_text?.takeIf { it.isNotBlank() }
-            if (arabic != null) {
-                Text(
-                    arabic,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.End,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 42.sp),
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Pill(
+                    text = dua.category,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = EmeraldDeep,
                 )
-            } else {
-                Text("ব্যাখ্যামূলক নোট — আরবি পাঠ নেই", style = MaterialTheme.typography.labelMedium)
+                Text(
+                    dua.title_bn,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
             }
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val arabic = dua.arabic_text?.takeIf { it.isNotBlank() }
+                if (arabic != null) {
+                    ArabicPanel(text = arabic, fontSize = 27, lineHeight = 46)
+                } else {
+                    Text(
+                        "ব্যাখ্যামূলক নোট — আরবি পাঠ নেই",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
 
-            dua.transliteration?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                dua.transliteration?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = EmeraldPrimary, fontWeight = FontWeight.SemiBold)
+                }
+                val translation = dua.bangla_translation?.takeIf { it.isNotBlank() }
+                if (translation != null) {
+                    Text(translation, style = MaterialTheme.typography.bodyLarge)
+                } else {
+                    Text(
+                        "এই পাঠের বাংলা অর্থ সংযুক্ত নেই।",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                val source = dua.reference?.takeIf { it.isNotBlank() }
+                Text(
+                    source?.let { "✦ সূত্র: $it" } ?: "✦ এই পাঠে সূত্র উল্লেখ নেই।",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = GoldAccent,
+                )
             }
-            val translation = dua.bangla_translation?.takeIf { it.isNotBlank() }
-            if (translation != null) {
-                Text(translation, style = MaterialTheme.typography.bodyLarge)
-            } else {
-                Text("এই পাঠের বাংলা অর্থ সংযুক্ত নেই।", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.height(2.dp))
-            val source = dua.reference?.takeIf { it.isNotBlank() }
-            Text(
-                source?.let { "সূত্র: $it" } ?: "এই পাঠে সূত্র উল্লেখ নেই।",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
