@@ -16,11 +16,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,11 +33,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.deenislam.app.data.GuideEntry
@@ -45,7 +50,6 @@ import com.deenislam.app.ui.components.NoteCard
 import com.deenislam.app.ui.components.Pill
 import com.deenislam.app.ui.components.ScreenHero
 import com.deenislam.app.ui.theme.EmeraldDeep
-import com.deenislam.app.ui.theme.EmeraldPrimary
 import com.deenislam.app.ui.theme.GoldAccent
 import com.deenislam.app.ui.theme.GoldSoft
 import kotlinx.coroutines.CancellationException
@@ -77,7 +81,7 @@ private fun GuideContentScreen(title: String, subtitle: String, arabic: String, 
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var reloadToken by remember { mutableIntStateOf(0) }
-    var expandedId by remember { mutableStateOf<String?>(null) }
+    var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(context, assetName, reloadToken) {
         loading = true
@@ -86,7 +90,7 @@ private fun GuideContentScreen(title: String, subtitle: String, arabic: String, 
             sections = loadGuide(context, assetName)
         } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: Exception) {
+        } catch (_: Exception) {
             error = "বিষয়বস্তু পড়া যায়নি। আবার চেষ্টা করুন।"
         } finally {
             loading = false
@@ -114,11 +118,17 @@ private fun GuideContentScreen(title: String, subtitle: String, arabic: String, 
         }
         if (loading) {
             item {
-                Text(
-                    "লোড হচ্ছে…",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Text(
+                        "বিষয়বস্তু লোড হচ্ছে…",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
         }
         error?.let { message ->
@@ -139,7 +149,10 @@ private fun GuideContentScreen(title: String, subtitle: String, arabic: String, 
         itemsIndexed(sections, key = { _, section -> section.id }) { index, section ->
             val expanded = expandedId == section.id
             Card(
-                modifier = Modifier.fillMaxWidth().clickable {
+                modifier = Modifier.fillMaxWidth().clickable(
+                    onClickLabel = if (expanded) "বিভাগ বন্ধ করুন" else "বিভাগ খুলুন",
+                    role = Role.Button,
+                ) {
                     expandedId = if (expanded) null else section.id
                 },
                 shape = RoundedCornerShape(20.dp),
@@ -152,7 +165,7 @@ private fun GuideContentScreen(title: String, subtitle: String, arabic: String, 
                             modifier = Modifier
                                 .size(38.dp)
                                 .background(
-                                    if (expanded) EmeraldPrimary else GoldSoft,
+                                    if (expanded) MaterialTheme.colorScheme.primary else GoldSoft,
                                     RoundedCornerShape(12.dp),
                                 ),
                             contentAlignment = Alignment.Center,
@@ -180,7 +193,7 @@ private fun GuideContentScreen(title: String, subtitle: String, arabic: String, 
                         Text(
                             if (expanded) "▲" else "▼",
                             style = MaterialTheme.typography.labelLarge,
-                            color = EmeraldPrimary,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
                     AnimatedVisibility(visible = expanded) {
@@ -189,7 +202,9 @@ private fun GuideContentScreen(title: String, subtitle: String, arabic: String, 
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             section.entries.forEachIndexed { entryIndex, entry ->
                                 Spacer(Modifier.height(14.dp))
-                                GuideEntryView(entry)
+                                SelectionContainer(modifier = Modifier.fillMaxWidth()) {
+                                    GuideEntryView(entry)
+                                }
                                 if (entryIndex != section.entries.lastIndex) {
                                     Spacer(Modifier.height(14.dp))
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
@@ -214,7 +229,7 @@ private fun GuideEntryView(entry: GuideEntry) {
                 it,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = EmeraldPrimary,
+                color = MaterialTheme.colorScheme.primary,
             )
         }
         entry.arabic?.takeIf { it.isNotBlank() }?.let {
@@ -222,8 +237,8 @@ private fun GuideEntryView(entry: GuideEntry) {
         }
         entry.pronunciation?.takeIf { it.isNotBlank() }?.let {
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("উচ্চারণ:", style = MaterialTheme.typography.labelLarge, color = GoldAccent)
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = EmeraldDeep, fontWeight = FontWeight.SemiBold)
+                Text("উচ্চারণ:", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
             }
         }
         entry.meaning?.takeIf { it.isNotBlank() }?.let {

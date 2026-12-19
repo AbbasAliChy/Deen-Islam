@@ -10,12 +10,19 @@
 - [x] Removed Supabase backend, Vercel web pages, login/sync code and hadith data
 - [x] Content validation scripts and CI asset checks
 
+## ✅ Production polish
+- [x] Tasbih persistence across app restarts, target selection (33/99/100) and haptic feedback
+- [x] Quran search across Bangla translation, last-read position and bookmarks (stored locally)
+- [x] Dark mode setting (system/light/dark), font-size setting and app icon with splash screen
+- [x] Prayer calculation method setting, shared saved location, live next-prayer countdown with wrap to next day
+- [x] Qibla compass smoothing, sensor fallback (accelerometer + magnetometer) and low-accuracy hint
+- [x] Dua favorites, share for ayahs and duas, selectable text, placeholder cleanup for missing values
+- [x] Unit tests for prayer logic, Qibla angle and data serializers; lint and release build checks in CI
+- [x] Release build config with R8, resource shrinking and optional env-based signing
+
 ## 🔜 Next
 - [ ] Prayer notifications (WorkManager + notification permission)
 - [ ] Offline prayer-time calculation when the device has never been online
 - [ ] Hijri calendar screen and local moon-sighting adjustment
-- [ ] Tasbih persistence across app restarts and haptic feedback
-- [ ] Quran search across Bangla translation, last-read position and bookmarks (stored locally)
 - [ ] Scholar review of bundled duas and guide content
-- [ ] Dark mode setting, font-size setting and app icon
-- [ ] Signed release build and Play Store listing
+- [ ] Signed release build, Play Store listing and device testing on Android 11 and newer

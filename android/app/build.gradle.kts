@@ -5,6 +5,14 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// Optional signed release build: set these four environment variables (never commit keys).
+val releaseKeystorePath = System.getenv("DEEN_RELEASE_KEYSTORE")?.takeIf { it.isNotBlank() }
+val hasReleaseKeystore = releaseKeystorePath != null &&
+    file(releaseKeystorePath).exists() &&
+    !System.getenv("DEEN_RELEASE_STORE_PASSWORD").isNullOrBlank() &&
+    !System.getenv("DEEN_RELEASE_KEY_ALIAS").isNullOrBlank() &&
+    !System.getenv("DEEN_RELEASE_KEY_PASSWORD").isNullOrBlank()
+
 android {
     namespace = "com.deenislam.app"
     compileSdk = 34
@@ -13,11 +21,22 @@ android {
         applicationId = "com.deenislam.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
+    }
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = System.getenv("DEEN_RELEASE_STORE_PASSWORD")
+                keyAlias = System.getenv("DEEN_RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("DEEN_RELEASE_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -25,6 +44,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (hasReleaseKeystore) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {
@@ -32,8 +54,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
-    composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
 }
 

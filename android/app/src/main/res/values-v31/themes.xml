@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.DeenIslam" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/sand_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowSplashScreenBackground">@color/emerald_deep</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>

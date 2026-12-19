@@ -2,7 +2,6 @@ package com.deenislam.app.ui.screens
 
 import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -33,9 +32,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,19 +49,26 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
+import com.deenislam.app.data.AppPreferences
+import com.deenislam.app.data.PRAYER_DEFAULT_LAT
+import com.deenislam.app.data.PRAYER_DEFAULT_LNG
+import com.deenislam.app.data.fetchLastLocation
+import com.deenislam.app.data.hasLocationPermission
+import com.deenislam.app.data.openAppSettings
+import com.deenislam.app.data.toBengaliDigits
 import com.deenislam.app.ui.components.NoteCard
 import com.deenislam.app.ui.components.ScreenHero
 import com.deenislam.app.ui.theme.EmeraldDeep
-import com.deenislam.app.ui.theme.EmeraldPrimary
 import com.deenislam.app.ui.theme.EmeraldSoft
 import com.deenislam.app.ui.theme.GoldAccent
 import com.deenislam.app.ui.theme.GoldSoft
-import com.google.android.gms.location.LocationServices
+import java.util.Locale
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -67,10 +76,6 @@ import kotlin.math.sin
 // Kaaba coordinates
 private const val KAABA_LAT = 21.4225
 private const val KAABA_LNG = 39.8262
-
-// Default: Chattogram, Bangladesh
-private const val DEFAULT_LAT = 22.3569
-private const val DEFAULT_LNG = 91.7832
 
 fun qiblaAngle(lat: Double, lng: Double): Double {
     val phi1 = Math.toRadians(lat)
@@ -86,60 +91,120 @@ fun QiblaScreen() {
     val context = LocalContext.current
     val sensorManager = remember(context) { context.getSystemService(Context.SENSOR_SERVICE) as SensorManager }
     val rotationSensor = remember(sensorManager) { sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) }
-    val hasSensor = rotationSensor != null
+    val accelerometer = remember(sensorManager) { sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) }
+    val magnetometer = remember(sensorManager) { sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD) }
+    val hasCompass = rotationSensor != null || (accelerometer != null && magnetometer != null)
+
+    val savedLocation = remember { AppPreferences.savedLocation(context) }
     var heading by remember { mutableFloatStateOf(0f) }
-    var lat by remember { mutableStateOf(DEFAULT_LAT) }
-    var lng by remember { mutableStateOf(DEFAULT_LNG) }
-    var useDeviceLocation by remember { mutableStateOf(false) }
+    var hasHeading by remember { mutableStateOf(false) }
+    var sensorAccuracy by remember { mutableIntStateOf(SensorManager.SENSOR_STATUS_ACCURACY_HIGH) }
+    var lat by rememberSaveable { mutableDoubleStateOf(savedLocation?.lat ?: PRAYER_DEFAULT_LAT) }
+    var lng by rememberSaveable { mutableDoubleStateOf(savedLocation?.lng ?: PRAYER_DEFAULT_LNG) }
+    var useDeviceLocation by rememberSaveable { mutableStateOf(savedLocation != null) }
+    var locationMessage by remember { mutableStateOf<String?>(null) }
+    var permissionDenied by remember { mutableStateOf(false) }
     val qibla = remember(lat, lng) { qiblaAngle(lat, lng) }
 
     fun applyDeviceLocation() {
-        try {
-            @Suppress("MissingPermission")
-            val locationClient = LocationServices.getFusedLocationProviderClient(context)
-            locationClient.lastLocation.addOnSuccessListener { location ->
-                if (location != null) {
-                    lat = location.latitude
-                    lng = location.longitude
-                    useDeviceLocation = true
-                }
-            }
-        } catch (_: SecurityException) {
-        }
+        locationMessage = null
+        fetchLastLocation(
+            context = context,
+            onResult = { newLat, newLng ->
+                AppPreferences.saveLocation(context, newLat, newLng)
+                lat = newLat
+                lng = newLng
+                useDeviceLocation = true
+                permissionDenied = false
+            },
+            onFailure = {
+                locationMessage = "লোকেশন পাওয়া যায়নি। জিপিএস চালু করে আবার চেষ্টা করুন।"
+            },
+        )
     }
 
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) applyDeviceLocation()
+        if (granted) applyDeviceLocation() else permissionDenied = true
     }
 
     LaunchedEffect(Unit) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-            applyDeviceLocation()
-        }
+        if (hasLocationPermission(context)) applyDeviceLocation()
     }
 
-    DisposableEffect(sensorManager, rotationSensor) {
-        if (rotationSensor == null) return@DisposableEffect onDispose {}
+    DisposableEffect(sensorManager, rotationSensor, accelerometer, magnetometer) {
+        if (!hasCompass) return@DisposableEffect onDispose {}
         val listener = object : SensorEventListener {
+            private val gravity = FloatArray(3)
+            private val geomagnetic = FloatArray(3)
+            private var hasGravity = false
+            private var hasGeomagnetic = false
+
             override fun onSensorChanged(event: SensorEvent?) {
-                if (event?.sensor?.type == Sensor.TYPE_ROTATION_VECTOR) {
-                    val remap = FloatArray(9)
+                val e = event ?: return
+                var rawHeading: Float? = null
+                when (e.sensor?.type) {
+                    Sensor.TYPE_ROTATION_VECTOR -> {
+                        val rotationMatrix = FloatArray(9)
+                        val remap = FloatArray(9)
+                        SensorManager.getRotationMatrixFromVector(rotationMatrix, e.values)
+                        SensorManager.remapCoordinateSystem(
+                            rotationMatrix,
+                            SensorManager.AXIS_X,
+                            SensorManager.AXIS_Z,
+                            remap,
+                        )
+                        val orientation = FloatArray(3)
+                        SensorManager.getOrientation(remap, orientation)
+                        rawHeading = Math.toDegrees(orientation[0].toDouble()).toFloat()
+                    }
+                    Sensor.TYPE_ACCELEROMETER -> {
+                        System.arraycopy(e.values, 0, gravity, 0, 3)
+                        hasGravity = true
+                    }
+                    Sensor.TYPE_MAGNETIC_FIELD -> {
+                        System.arraycopy(e.values, 0, geomagnetic, 0, 3)
+                        hasGeomagnetic = true
+                    }
+                }
+                if (rawHeading == null && rotationSensor == null && hasGravity && hasGeomagnetic) {
                     val rotationMatrix = FloatArray(9)
-                    SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
-                    SensorManager.remapCoordinateSystem(rotationMatrix, SensorManager.AXIS_X, SensorManager.AXIS_Z, remap)
-                    val orientation = FloatArray(3)
-                    SensorManager.getOrientation(remap, orientation)
-                    heading = Math.toDegrees(orientation[0].toDouble()).toFloat().let { if (it < 0) it + 360 else it }
+                    val inclinationMatrix = FloatArray(9)
+                    if (SensorManager.getRotationMatrix(rotationMatrix, inclinationMatrix, gravity, geomagnetic)) {
+                        val orientation = FloatArray(3)
+                        SensorManager.getOrientation(rotationMatrix, orientation)
+                        rawHeading = Math.toDegrees(orientation[0].toDouble()).toFloat()
+                    }
+                }
+                val raw = rawHeading ?: return
+                val normalized = ((raw % 360f) + 360f) % 360f
+                if (hasHeading) {
+                    var delta = normalized - heading
+                    if (delta > 180f) delta -= 360f
+                    if (delta < -180f) delta += 360f
+                    heading = ((heading + delta * 0.18f) % 360f + 360f) % 360f
+                } else {
+                    heading = normalized
+                    hasHeading = true
                 }
             }
 
-            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
+                sensorAccuracy = accuracy
+            }
         }
-        sensorManager.registerListener(listener, rotationSensor, SensorManager.SENSOR_DELAY_UI)
+        if (rotationSensor != null) {
+            sensorManager.registerListener(listener, rotationSensor, SensorManager.SENSOR_DELAY_UI)
+        } else {
+            accelerometer?.let { sensorManager.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI) }
+            magnetometer?.let { sensorManager.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI) }
+        }
         onDispose { sensorManager.unregisterListener(listener) }
     }
 
     val relativeAngle = (((qibla - heading) % 360) + 360) % 360
+    val qiblaText = toBengaliDigits(String.format(Locale.US, "%.1f", qibla))
+    val headingText = toBengaliDigits(String.format(Locale.US, "%.0f", heading))
+    val compassDescription = "কিবলা কম্পাস। কাবার দিক $qiblaText ডিগ্রি, ফোনের দিক $headingText ডিগ্রি"
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -154,10 +219,13 @@ fun QiblaScreen() {
 
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .semantics(mergeDescendants = true) { contentDescription = compassDescription },
         ) {
             val ringColor = MaterialTheme.colorScheme.surface
-            val tickColor = EmeraldDeep
+            val tickColor = MaterialTheme.colorScheme.primary
+            val rimColor = MaterialTheme.colorScheme.primary
             Canvas(Modifier.size(268.dp)) {
                 val radius = size.minDimension / 2f
                 drawCircle(color = ringColor, radius = radius)
@@ -167,7 +235,7 @@ fun QiblaScreen() {
                     style = Stroke(width = 2.dp.toPx()),
                 )
                 drawCircle(
-                    color = EmeraldPrimary,
+                    color = rimColor,
                     radius = radius,
                     style = Stroke(width = 8.dp.toPx()),
                 )
@@ -238,14 +306,14 @@ fun QiblaScreen() {
                 ) {
                     CompassStat(
                         label = "কাবার দিক",
-                        value = "${"%.1f".format(qibla)}°",
+                        value = "$qiblaText°",
                         background = GoldSoft,
                         valueColor = EmeraldDeep,
                         modifier = Modifier.weight(1f),
                     )
                     CompassStat(
                         label = "ফোনের দিক",
-                        value = "${"%.0f".format(heading)}°",
+                        value = "$headingText°",
                         background = EmeraldSoft,
                         valueColor = EmeraldDeep,
                         modifier = Modifier.weight(1f),
@@ -261,20 +329,50 @@ fun QiblaScreen() {
             }
         }
 
-        if (!hasSensor) {
+        if (!hasCompass) {
             NoteCard(
                 "এই ডিভাইসে কম্পাস সেন্সর নেই। কাবার দিকের কোণ দেখানো হচ্ছে, তবে ফোনের দিক মাপা যাচ্ছে না।",
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        } else if (hasHeading && sensorAccuracy == SensorManager.SENSOR_STATUS_UNRELIABLE) {
+            NoteCard(
+                "কম্পাসের নির্ভুলতা কম। ধাতব বস্তু থেকে দূরে গিয়ে ফোন ৮-আকারে ঘুরিয়ে ক্যালিব্রেট করুন।",
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        }
+
+        locationMessage?.let { message ->
+            NoteCard(
+                message,
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        }
+        if (permissionDenied) {
+            NoteCard(
+                "লোকেশন অনুমতি দেওয়া হয়নি। ডিফল্ট চট্টগ্রামের অবস্থান ব্যবহার করা হচ্ছে।",
                 containerColor = MaterialTheme.colorScheme.errorContainer,
                 contentColor = MaterialTheme.colorScheme.onErrorContainer,
             )
         }
 
         FilledTonalButton(
-            onClick = { locationPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION) },
+            onClick = {
+                when {
+                    hasLocationPermission(context) -> applyDeviceLocation()
+                    permissionDenied -> openAppSettings(context)
+                    else -> locationPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                }
+            },
             shape = CircleShape,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("📍 আমার লোকেশন ব্যবহার করুন")
+            Text(
+                if (permissionDenied) "লোকেশনের অনুমতি সেটিংসে দিন"
+                else "📍 আমার লোকেশন ব্যবহার করুন",
+            )
         }
         NoteCard(
             "তীরটি কাবার দিকে ঘোরে। ফোন সোজা ধরে রাখুন। ম্যাগনেটিক সেন্সরের কারণে ধাতব বস্তু থেকে দূরে থাকুন এবং ফোন ৮-আকারে ঘুরিয়ে ক্যালিব্রেট করুন।",
