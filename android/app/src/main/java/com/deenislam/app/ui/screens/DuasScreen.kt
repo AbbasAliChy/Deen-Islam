@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,8 +16,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -24,6 +28,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -34,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,12 +47,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.deenislam.app.data.AppPreferences
+import com.deenislam.app.data.toBengaliDigits
 import com.deenislam.app.ui.components.ArabicPanel
 import com.deenislam.app.ui.components.NoteCard
 import com.deenislam.app.ui.components.Pill
 import com.deenislam.app.ui.components.ScreenHero
-import com.deenislam.app.ui.theme.EmeraldDeep
-import com.deenislam.app.ui.theme.EmeraldPrimary
+import com.deenislam.app.ui.components.shareText
 import com.deenislam.app.ui.theme.GoldAccent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -76,12 +83,28 @@ private suspend fun fetchDuas(context: Context): List<Dua> = withContext(Dispatc
     }
 }
 
+/** Treats scraper placeholder values such as "None" as missing content. */
+private fun String?.cleanValue(): String? = this?.trim()?.takeIf {
+    it.isNotEmpty() && !it.equals("None", ignoreCase = true) && !it.equals("null", ignoreCase = true)
+}
+
+private fun duaShareText(dua: Dua): String = buildString {
+    append(dua.title_bn).append("\n")
+    dua.arabic_text.cleanValue()?.let { append("\n").append(it).append("\n") }
+    dua.transliteration.cleanValue()?.let { append("\nউচ্চারণ: ").append(it).append("\n") }
+    dua.bangla_translation.cleanValue()?.let { append("\n").append(it).append("\n") }
+    dua.reference.cleanValue()?.let { append("\nসূত্র: ").append(it).append("\n") }
+    append("\n— দ্বীন ইসলাম অ্যাপ")
+}
+
 @Composable
 fun DuasScreen() {
     val context = LocalContext.current
     var duas by remember { mutableStateOf<List<Dua>>(emptyList()) }
-    var query by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
+    var favoritesOnly by rememberSaveable { mutableStateOf(false) }
+    var favorites by remember { mutableStateOf(AppPreferences.duaFavorites(context)) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var reloadToken by remember { mutableIntStateOf(0) }
@@ -94,17 +117,26 @@ fun DuasScreen() {
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
-            Log.e("DuasScreen", "Failed to load dua page", exception)
+            Log.e("DuasScreen", "Failed to load dua asset", exception)
             error = "দোয়ার তালিকা পড়া যায়নি। আবার চেষ্টা করুন।"
         } finally {
             loading = false
         }
     }
 
+    fun toggleFavorite(id: String) {
+        AppPreferences.toggleDuaFavorite(context, id)
+        favorites = AppPreferences.duaFavorites(context)
+    }
+
     val categories = remember(duas) { duas.map { it.category }.distinct().sorted() }
-    val visibleDuas = remember(duas, query, selectedCategory) {
+    val visibleDuas = remember(duas, query, selectedCategory, favoritesOnly, favorites) {
         duas.filter { dua ->
-            val matchesCategory = selectedCategory == null || dua.category == selectedCategory
+            val matchesFilter = if (favoritesOnly) {
+                favorites.contains(dua.id)
+            } else {
+                selectedCategory == null || dua.category == selectedCategory
+            }
             val term = query.trim()
             val matchesQuery = term.isEmpty() || listOfNotNull(
                 dua.category,
@@ -112,11 +144,11 @@ fun DuasScreen() {
                 dua.chapter,
                 dua.tags,
                 dua.arabic_text,
-                dua.transliteration,
+                dua.transliteration.cleanValue(),
                 dua.bangla_translation,
                 dua.reference,
             ).any { it.contains(term, ignoreCase = true) }
-            matchesCategory && matchesQuery
+            matchesFilter && matchesQuery
         }
     }
 
@@ -126,7 +158,7 @@ fun DuasScreen() {
     ) {
         ScreenHero(
             title = "দোয়া ও যিকির",
-            subtitle = "${duas.size}টি দোয়া ও যিকির • অফলাইনে সংরক্ষিত",
+            subtitle = "${toBengaliDigits(duas.size.toString())}টি দোয়া ও যিকির • অফলাইনে সংরক্ষিত",
             modifier = Modifier.padding(top = 12.dp),
         ) {
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -146,7 +178,7 @@ fun DuasScreen() {
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = MaterialTheme.colorScheme.surface,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                focusedBorderColor = EmeraldPrimary,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
             ),
         )
@@ -159,25 +191,57 @@ fun DuasScreen() {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 FilterChip(
-                    selected = selectedCategory == null,
-                    onClick = { selectedCategory = null },
+                    selected = selectedCategory == null && !favoritesOnly,
+                    onClick = {
+                        selectedCategory = null
+                        favoritesOnly = false
+                    },
                     label = { Text("সব") },
                     shape = CircleShape,
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = EmeraldDeep,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
+                )
+                FilterChip(
+                    selected = favoritesOnly,
+                    onClick = {
+                        favoritesOnly = !favoritesOnly
+                        selectedCategory = null
+                    },
+                    label = {
+                        Text(
+                            if (favorites.isEmpty()) "প্রিয়"
+                            else "প্রিয় (${toBengaliDigits(favorites.size.toString())})",
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Filled.Star,
+                            contentDescription = null,
+                            tint = if (favoritesOnly) MaterialTheme.colorScheme.onSecondaryContainer else GoldAccent,
+                        )
+                    },
+                    shape = CircleShape,
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         containerColor = MaterialTheme.colorScheme.surface,
                     ),
                 )
                 categories.forEach { category ->
                     FilterChip(
-                        selected = selectedCategory == category,
-                        onClick = { selectedCategory = if (selectedCategory == category) null else category },
+                        selected = !favoritesOnly && selectedCategory == category,
+                        onClick = {
+                            favoritesOnly = false
+                            selectedCategory = if (selectedCategory == category) null else category
+                        },
                         label = { Text(category) },
                         shape = CircleShape,
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = EmeraldDeep,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             containerColor = MaterialTheme.colorScheme.surface,
                         ),
                     )
@@ -191,7 +255,8 @@ fun DuasScreen() {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                if (loading && duas.isEmpty()) "দোয়া আনা হচ্ছে…" else "${visibleDuas.size}টি দেখানো হচ্ছে",
+                if (loading && duas.isEmpty()) "দোয়া আনা হচ্ছে…"
+                else "${toBengaliDigits(visibleDuas.size.toString())}টি দেখানো হচ্ছে",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -215,23 +280,36 @@ fun DuasScreen() {
         if (!loading && duas.isEmpty() && error == null) {
             Text("এখন কোনো দোয়া পাওয়া যায়নি। একটু পরে আবার চেষ্টা করুন।")
         } else if (!loading && visibleDuas.isEmpty() && error == null) {
-            Text("এই খোঁজে কোনো ফল পাওয়া যায়নি। অন্য শব্দ দিয়ে চেষ্টা করুন।")
+            Text(
+                if (favoritesOnly && query.isBlank()) "এখনো কোনো দোয়া প্রিয় তালিকায় যোগ করা হয়নি। দোয়ার পাশের ★ চিহ্নে ট্যাপ করুন।"
+                else "এই খোঁজে কোনো ফল পাওয়া যায়নি। অন্য শব্দ দিয়ে চেষ্টা করুন।",
+            )
         }
 
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
+            contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(visibleDuas, key = { it.id }) { dua ->
-                DuaCard(dua)
+                DuaCard(
+                    dua = dua,
+                    favorite = favorites.contains(dua.id),
+                    onToggleFavorite = { toggleFavorite(dua.id) },
+                    onShare = { shareText(context, duaShareText(dua)) },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun DuaCard(dua: Dua) {
+private fun DuaCard(
+    dua: Dua,
+    favorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    onShare: () -> Unit,
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -240,53 +318,80 @@ private fun DuaCard(dua: Dua) {
     ) {
         Column(Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Pill(
                     text = dua.category,
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = EmeraldDeep,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 Text(
                     dua.title_bn,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).padding(vertical = 4.dp),
                 )
+                IconButton(onClick = onShare) {
+                    Icon(
+                        Icons.Filled.Share,
+                        contentDescription = "দোয়া শেয়ার করুন",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        Icons.Filled.Star,
+                        contentDescription = if (favorite) "প্রিয় তালিকা থেকে সরান" else "প্রিয় তালিকায় যোগ করুন",
+                        tint = if (favorite) GoldAccent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                    )
+                }
             }
-            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                val arabic = dua.arabic_text?.takeIf { it.isNotBlank() }
-                if (arabic != null) {
-                    ArabicPanel(text = arabic, fontSize = 27, lineHeight = 46)
-                } else {
-                    Text(
-                        "ব্যাখ্যামূলক নোট — আরবি পাঠ নেই",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            SelectionContainer {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    val arabic = dua.arabic_text.cleanValue()
+                    if (arabic != null) {
+                        ArabicPanel(text = arabic, fontSize = 27, lineHeight = 46)
+                    } else {
+                        Text(
+                            "ব্যাখ্যামূলক নোট — আরবি পাঠ নেই",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
 
-                dua.transliteration?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = EmeraldPrimary, fontWeight = FontWeight.SemiBold)
-                }
-                val translation = dua.bangla_translation?.takeIf { it.isNotBlank() }
-                if (translation != null) {
-                    Text(translation, style = MaterialTheme.typography.bodyLarge)
-                } else {
+                    dua.transliteration.cleanValue()?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    val translation = dua.bangla_translation.cleanValue()
+                    if (translation != null) {
+                        Text(translation, style = MaterialTheme.typography.bodyLarge)
+                    } else {
+                        Text(
+                            "এই পাঠের বাংলা অর্থ সংযুক্ত নেই।",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    val source = dua.reference.cleanValue()
                     Text(
-                        "এই পাঠের বাংলা অর্থ সংযুক্ত নেই।",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        source?.let { "✦ সূত্র: $it" } ?: "✦ এই পাঠে সূত্র উল্লেখ নেই।",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = GoldAccent,
                     )
                 }
-                val source = dua.reference?.takeIf { it.isNotBlank() }
-                Text(
-                    source?.let { "✦ সূত্র: $it" } ?: "✦ এই পাঠে সূত্র উল্লেখ নেই।",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = GoldAccent,
-                )
             }
         }
     }

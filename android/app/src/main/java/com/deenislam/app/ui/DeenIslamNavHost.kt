@@ -21,10 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.deenislam.app.data.ThemeMode
 import com.deenislam.app.ui.screens.DuasScreen
 import com.deenislam.app.ui.screens.HomeScreen
 import com.deenislam.app.ui.screens.IslamicBasicsScreen
@@ -48,7 +50,10 @@ import kotlinx.serialization.Serializable
 @Serializable object SettingsRoute
 
 @Composable
-fun DeenIslamNavHost() {
+fun DeenIslamNavHost(
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    onThemeModeChange: (ThemeMode) -> Unit = {},
+) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -73,7 +78,17 @@ fun DeenIslamNavHost() {
                         val selected = currentDestination?.hasRoute(route::class) == true
                         NavigationBarItem(
                             selected = selected,
-                            onClick = { navController.navigate(route) },
+                            onClick = {
+                                if (!selected) {
+                                    navController.navigate(route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            },
                             icon = { Icon(icon, contentDescription = label) },
                             label = {
                                 Text(
@@ -103,7 +118,13 @@ fun DeenIslamNavHost() {
             composable<QiblaRoute> { QiblaScreen() }
             composable<TasbihRoute> { TasbihScreen() }
             composable<DuasRoute> { DuasScreen() }
-            composable<SettingsRoute> { SettingsScreen(navController) }
+            composable<SettingsRoute> {
+                SettingsScreen(
+                    navController = navController,
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange,
+                )
+            }
         }
     }
 }

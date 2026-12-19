@@ -1,6 +1,8 @@
 <resources>
     <style name="Theme.DeenIslam" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/sand_background</item>
-        <item name="android:statusBarColor">@color/emerald_primary</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

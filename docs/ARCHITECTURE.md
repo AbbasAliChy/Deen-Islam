@@ -14,7 +14,7 @@ There is no backend, no account, no login, no cloud sync, and no analytics.
 │  assets/duas_bn.json         │  421 duas (Bengali-first)
 │  assets/namaz_shiksha.json   │  Namaz Shiksha guides
 │  assets/islamic_basics.json  │  Islamic basics guides
-│  shared preferences          │  Last cached prayer times
+│  shared preferences          │  Prayer cache, location, theme, method, bookmarks, tasbih
 └──────────────┬───────────────┘
                │ optional HTTPS (prayer times only)
                ▼
@@ -26,10 +26,12 @@ There is no backend, no account, no login, no cloud sync, and no analytics.
 - **Language:** Kotlin, **UI:** Jetpack Compose + Material 3
 - **Min SDK:** 26 (Android 8.0), **Target:** 34 (Android 14)
 - **Navigation:** Navigation Compose (type-safe routes)
-- **Data:** Bundled JSON assets read with kotlinx.serialization; SharedPreferences for the daily prayer-time cache
-- **Prayer times:** Aladhan API (Method 1, Karachi) with a same-day local cache; the cached times are shown when offline
-- **Qibla:** Rotation Vector sensor + great-circle bearing to the Kaaba (21.4225°N, 39.8262°E), using the device location when permission is given
-- **Permissions:** Internet (prayer times only) and location (prayer times and Qibla)
+- **Data:** Bundled JSON assets read with kotlinx.serialization; `AppPreferences` stores local-only settings (theme, prayer method, saved location, Quran last-read and bookmarks, dua favorites, tasbih state, font scale) in SharedPreferences
+- **Prayer times:** Aladhan API with a selectable calculation method (Karachi default) and a same-day local cache; cached times are shown when offline. Default location is Chattogram until the user sets their own
+- **Prayer logic:** Pure Kotlin helpers in `data/PrayerLogic.kt` (time parsing, Bengali clock labels, next-prayer wrap-around, countdown, Hijri formatting) covered by unit tests
+- **Qibla:** Rotation Vector sensor (fallback: accelerometer + magnetometer) with a smoothed heading + great-circle bearing to the Kaaba (21.4225°N, 39.8262°E), using the saved device location
+- **Permissions:** Internet (prayer times only) and location (prayer times and Qibla). Location permission is requested from an in-screen button, never on launch
+- **Theme:** Light and dark color schemes; user selects system, light or dark from Settings
 
 ## Screens
 
@@ -37,5 +39,5 @@ There is no backend, no account, no login, no cloud sync, and no analytics.
 
 ## CI/CD
 
-- `.github/workflows/android.yml` validates the bundled content assets and runs unit tests and debug APK builds on push/PR.
-- On tags (`v*`), the workflow uploads the debug APK to a GitHub Release. A signed release build is still a future task.
+- `.github/workflows/android.yml` validates the bundled content assets and runs unit tests, lint, debug build and release (R8) build on push/PR.
+- On tags (`v*`), the workflow uploads the debug APK to a GitHub Release. A signed release APK can be built locally with the `DEEN_RELEASE_*` environment variables (see README).

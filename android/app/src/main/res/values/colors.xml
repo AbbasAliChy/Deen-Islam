@@ -1,5 +1,5 @@
 <resources>
-    <color name="emerald_primary">#0B6E4F</color>
-    <color name="gold_accent">#D4AF37</color>
-    <color name="sand_background">#F7F5EF</color>
+    <color name="emerald_deep">#073D31</color>
+    <color name="sand_background">#FAF6EC</color>
+    <color name="night_background">#071A15</color>
 </resources>
